@@ -1,0 +1,189 @@
+import Foundation
+import MultipeerConnectivity
+import VolumeRemoteShared
+
+public let kServiceType = "volumeremote"
+
+private let _encoder = JSONEncoder()
+private let _decoder = JSONDecoder()
+
+private func _encode(_ envelope: RemoteEnvelope) throws -> Data {
+    try _encoder.encode(envelope)
+}
+
+private func _decode(_ data: Data) throws -> RemoteEnvelope {
+    try _decoder.decode(RemoteEnvelope.self, from: data)
+}
+
+public enum TransportError: Error, Sendable {
+    case notConnected
+}
+
+// MARK: - MacTransportServer
+
+public final class MacTransportServer: NSObject {
+    private let myPeer: MCPeerID
+    private var session: MCSession?
+    private var advertiser: MCNearbyServiceAdvertiser?
+
+    public var onCommand: ((RemoteEnvelope, MCPeerID) -> Void)?
+    public var onPeerStateChange: ((MCPeerID, MCSessionState) -> Void)?
+
+    public init(displayName: String = ProcessInfo.processInfo.hostName) {
+        self.myPeer = MCPeerID(displayName: displayName)
+        super.init()
+    }
+
+    public func start() {
+        let s = MCSession(peer: myPeer, securityIdentity: nil, encryptionPreference: .required)
+        s.delegate = self
+        session = s
+
+        let ad = MCNearbyServiceAdvertiser(peer: myPeer, discoveryInfo: ["v": "1"], serviceType: kServiceType)
+        ad.delegate = self
+        advertiser = ad
+        ad.startAdvertisingPeer()
+    }
+
+    public func stop() {
+        advertiser?.stopAdvertisingPeer()
+        advertiser = nil
+        let dying = session
+        session = nil
+        dying?.delegate = nil
+        DispatchQueue.global(qos: .background).async { dying?.disconnect() }
+    }
+
+    public var connectedPeers: [MCPeerID] {
+        session?.connectedPeers ?? []
+    }
+
+    public func send(_ envelope: RemoteEnvelope, to peer: MCPeerID, reliable: Bool = true) throws {
+        guard let session else { throw TransportError.notConnected }
+        let data = try _encode(envelope)
+        try session.send(data, toPeers: [peer], with: reliable ? .reliable : .unreliable)
+    }
+}
+
+extension MacTransportServer: MCSessionDelegate {
+    public func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
+        onPeerStateChange?(peerID, state)
+    }
+
+    public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        guard let envelope = try? _decode(data) else { return }
+        onCommand?(envelope, peerID)
+    }
+
+    public func session(_ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID) {}
+    public func session(_ session: MCSession, didStartReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, with progress: Progress) {}
+    public func session(_ session: MCSession, didFinishReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, at localURL: URL?, withError error: Error?) {}
+}
+
+extension MacTransportServer: MCNearbyServiceAdvertiserDelegate {
+    public func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?, invitationHandler: @escaping (Bool, MCSession?) -> Void) {
+        guard session?.connectedPeers.isEmpty == true else {
+            invitationHandler(false, nil)
+            return
+        }
+        // Auto-accept: this is a local-network app; the user initiated the pairing by running both apps.
+        invitationHandler(true, session)
+    }
+
+    public func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {}
+}
+
+// MARK: - iOSTransportClient
+
+public final class iOSTransportClient: NSObject {
+    private let myPeer: MCPeerID
+    private var session: MCSession?
+    private var browser: MCNearbyServiceBrowser?
+    public private(set) var discoveredPeers: [MCPeerID] = []
+    public private(set) var connectedPeer: MCPeerID?
+
+    public var onStateChange: ((MCSessionState) -> Void)?
+    public var onResponse: ((RemoteEnvelope) -> Void)?
+    public var onPeerDiscovered: ((MCPeerID) -> Void)?
+    public var onPeerLost: ((MCPeerID) -> Void)?
+
+    public init(displayName: String = "iPhone") {
+        self.myPeer = MCPeerID(displayName: displayName)
+        super.init()
+    }
+
+    public func startBrowsing() {
+        let s = MCSession(peer: myPeer, securityIdentity: nil, encryptionPreference: .required)
+        s.delegate = self
+        session = s
+
+        let b = MCNearbyServiceBrowser(peer: myPeer, serviceType: kServiceType)
+        b.delegate = self
+        browser = b
+        b.startBrowsingForPeers()
+    }
+
+    public func stopBrowsing() {
+        browser?.stopBrowsingForPeers()
+        browser = nil
+        let dying = session
+        session = nil
+        connectedPeer = nil
+        discoveredPeers = []
+        dying?.delegate = nil
+        DispatchQueue.global(qos: .background).async { dying?.disconnect() }
+    }
+
+    public func connect(to peer: MCPeerID) {
+        guard let session, let browser else { return }
+        browser.invitePeer(peer, to: session, withContext: nil, timeout: 60)
+    }
+
+    public func send(_ envelope: RemoteEnvelope, reliable: Bool = true) throws {
+        guard let session, let peer = connectedPeer else { throw TransportError.notConnected }
+        let data = try _encode(envelope)
+        try session.send(data, toPeers: [peer], with: reliable ? .reliable : .unreliable)
+    }
+}
+
+extension iOSTransportClient: MCSessionDelegate {
+    public func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
+        DispatchQueue.main.async {
+            if state == .connected {
+                self.connectedPeer = peerID
+            } else if state == .notConnected, peerID == self.connectedPeer {
+                self.connectedPeer = nil
+            }
+            self.onStateChange?(state)
+        }
+    }
+
+    public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        guard let envelope = try? _decode(data) else { return }
+        DispatchQueue.main.async { self.onResponse?(envelope) }
+    }
+
+    public func session(_ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID) {}
+    public func session(_ session: MCSession, didStartReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, with progress: Progress) {}
+    public func session(_ session: MCSession, didFinishReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, at localURL: URL?, withError error: Error?) {}
+}
+
+extension iOSTransportClient: MCNearbyServiceBrowserDelegate {
+    public func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
+        DispatchQueue.main.async {
+            if !self.discoveredPeers.contains(peerID) {
+                self.discoveredPeers.append(peerID)
+            }
+            self.onPeerDiscovered?(peerID)
+        }
+    }
+
+    public func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
+        DispatchQueue.main.async {
+            self.discoveredPeers.removeAll { $0 == peerID }
+            self.onPeerLost?(peerID)
+        }
+    }
+
+    public func browser(_ browser: MCNearbyServiceBrowser, didNotStartBrowsingForPeers error: Error) {}
+}

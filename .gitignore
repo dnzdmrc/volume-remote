@@ -1,0 +1,14 @@
+.DS_Store
+build/
+.build/
+DerivedData/
+*.xcuserdatad/
+xcuserdata/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+.swiftpm/
+Package.resolved
+*.swp
+.idea/
+.claude/
+CLAUDE.md
