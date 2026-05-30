@@ -1,0 +1,102 @@
+import Foundation
+import UIKit
+import VolumeRemoteShared
+import VolumeRemoteTransport
+
+@MainActor
+final class RemoteController: NSObject, RemoteControlling {
+    let client: iOSTransportClient
+    private var pendingContinuations: [UUID: CheckedContinuation<RemoteEnvelope, Error>] = [:]
+    private var pendingTimeouts: [UUID: Task<Void, Never>] = [:]
+
+    init(displayName: String = UIDevice.current.name) {
+        client = iOSTransportClient(displayName: displayName)
+        super.init()
+        client.onResponse = { [weak self] envelope in
+            self?.handleResponse(envelope)
+        }
+    }
+
+    private func handleResponse(_ envelope: RemoteEnvelope) {
+        guard let continuation = pendingContinuations.removeValue(forKey: envelope.id) else { return }
+        pendingTimeouts.removeValue(forKey: envelope.id)?.cancel()
+        if case .error(let err) = envelope.payload {
+            continuation.resume(throwing: RemoteControllerError.serverError(err.message))
+        } else {
+            continuation.resume(returning: envelope)
+        }
+    }
+
+    func handleDisconnect() {
+        let stale = pendingContinuations
+        pendingContinuations = [:]
+        for (id, cont) in stale {
+            pendingTimeouts.removeValue(forKey: id)?.cancel()
+            cont.resume(throwing: RemoteControllerError.disconnected)
+        }
+    }
+
+    private func sendAndWait(command: RemoteCommand, reliable: Bool = true, timeoutSec: Double = 8) async throws -> RemoteEnvelope {
+        let envelope = RemoteEnvelope(payload: .command(command))
+        let id = envelope.id
+        return try await withCheckedThrowingContinuation { continuation in
+            pendingContinuations[id] = continuation
+            do {
+                try client.send(envelope, reliable: reliable)
+            } catch {
+                pendingContinuations.removeValue(forKey: id)
+                continuation.resume(throwing: error)
+                return
+            }
+            let timeoutTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(timeoutSec * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                guard let self else { return }
+                if let cont = self.pendingContinuations.removeValue(forKey: id) {
+                    self.pendingTimeouts.removeValue(forKey: id)
+                    cont.resume(throwing: RemoteControllerError.timedOut)
+                }
+            }
+            pendingTimeouts[id] = timeoutTask
+        }
+    }
+
+    func volumeGet() async throws -> VolumeState {
+        let reply = try await sendAndWait(command: .volumeGet)
+        guard case .volumeState(let s) = reply.payload else { throw RemoteControllerError.unexpectedResponse }
+        return s
+    }
+
+    func volumeSet(_ value: Int) async throws -> VolumeState {
+        let reply = try await sendAndWait(command: .volumeSet(value: value))
+        guard case .volumeState(let s) = reply.payload else { throw RemoteControllerError.unexpectedResponse }
+        return s
+    }
+
+    func volumeAdjust(delta: Int) async throws -> VolumeState {
+        let reply = try await sendAndWait(command: .volumeAdjust(delta: delta))
+        guard case .volumeState(let s) = reply.payload else { throw RemoteControllerError.unexpectedResponse }
+        return s
+    }
+
+    func volumeToggleMute() async throws -> VolumeState {
+        let reply = try await sendAndWait(command: .volumeToggleMute)
+        guard case .volumeState(let s) = reply.payload else { throw RemoteControllerError.unexpectedResponse }
+        return s
+    }
+
+    func mediaPlay() async throws { _ = try await sendAndWait(command: .mediaPlay) }
+    func mediaPause() async throws { _ = try await sendAndWait(command: .mediaPause) }
+    func mediaTogglePlayPause() async throws { _ = try await sendAndWait(command: .mediaTogglePlayPause) }
+
+    func ping() async throws {
+        _ = try await sendAndWait(command: .ping, timeoutSec: 3)
+    }
+}
+
+enum RemoteControllerError: Error {
+    case unexpectedResponse
+    case serverError(String)
+    case disconnected
+    case timedOut
+}
