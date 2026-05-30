@@ -1,5 +1,4 @@
 import Foundation
-import UIKit
 import VolumeRemoteShared
 import VolumeRemoteTransport
 
@@ -9,7 +8,7 @@ final class RemoteController: NSObject, RemoteControlling {
     private var pendingContinuations: [UUID: CheckedContinuation<RemoteEnvelope, Error>] = [:]
     private var pendingTimeouts: [UUID: Task<Void, Never>] = [:]
 
-    init(displayName: String = UIDevice.current.name) {
+    init(displayName: String = ProcessInfo.processInfo.hostName) {
         client = iOSTransportClient(displayName: displayName)
         super.init()
         client.onResponse = { [weak self] envelope in
