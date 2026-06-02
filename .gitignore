@@ -7,7 +7,6 @@ xcuserdata/
 *.xcuserstate
 *.xcworkspace/xcuserdata/
 .swiftpm/
-Package.resolved
 *.swp
 .idea/
 .claude/
