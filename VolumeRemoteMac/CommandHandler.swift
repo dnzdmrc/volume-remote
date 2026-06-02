@@ -107,7 +107,7 @@ struct CommandHandler {
         var newMute: UInt32 = currentMute == 0 ? 1 : 0
         let setStatus = AudioObjectSetPropertyData(deviceID, &muteAddress, 0, nil, UInt32(MemoryLayout<UInt32>.size), &newMute)
         if setStatus != noErr {
-            throw CommandError.coreAudioError(setStatus)
+            return try await toggleMuteOsascript()
         }
         return try await getVolumeState()
     }
