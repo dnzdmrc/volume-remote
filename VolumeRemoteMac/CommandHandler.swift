@@ -3,6 +3,25 @@ import CoreAudio
 import VolumeRemoteShared
 
 // MARK: - MRMediaRemote private framework bridge
+//
+// MediaRemote.framework is a private Apple framework that exposes system-wide
+// now-playing control and state — the same surface used by Control Centre and
+// the Touch Bar. We load it at runtime via dlopen rather than linking at build
+// time so the binary doesn't carry a hard dependency on a private symbol, which
+// would cause immediate App Store rejection. The two functions we use:
+//
+//   MRMediaRemoteSendCommand(UInt32, AnyObject?)
+//     Sends a transport command (play=0, pause=1, togglePlayPause=2) to whatever
+//     app currently holds the now-playing session. This reaches Spotify, VLC,
+//     browser tabs, etc. — anything beyond the app registered with MPRemoteCommandCenter.
+//
+//   MRMediaRemoteGetNowPlayingApplicationIsPlaying(DispatchQueue, (Bool)->Void)
+//     Async callback that returns whether the current now-playing app is actively
+//     playing. Used by getVolumeState() so iOS always receives ground-truth
+//     isPlaying rather than relying solely on optimistic local toggles.
+//
+// If dlopen or dlsym fail (sandboxed environment, future macOS restriction), all
+// callers get a safe nil/false fallback — the volume path is unaffected.
 
 private enum MRMediaRemoteBridge {
     static let commandPlay: UInt32 = 0
