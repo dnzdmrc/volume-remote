@@ -2,7 +2,7 @@ import Foundation
 import VolumeRemoteShared
 
 @MainActor
-protocol RemoteControlling: AnyObject {
+protocol RemoteControlling: AnyObject, Sendable {
     func volumeGet() async throws -> VolumeState
     func volumeSet(_ value: Int) async throws -> VolumeState
     func volumeAdjust(delta: Int) async throws -> VolumeState
