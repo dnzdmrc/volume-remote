@@ -1,6 +1,9 @@
 import Foundation
 import MultipeerConnectivity
 import VolumeRemoteShared
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public let kServiceType = "volumeremote"
 
@@ -107,7 +110,13 @@ public final class iOSTransportClient: NSObject {
     public var onPeerDiscovered: ((MCPeerID) -> Void)?
     public var onPeerLost: ((MCPeerID) -> Void)?
 
-    public init(displayName: String = "iPhone") {
+    public init(displayName: String = {
+        #if canImport(UIKit)
+        return UIDevice.current.name
+        #else
+        return "iPhone"
+        #endif
+    }()) {
         self.myPeer = MCPeerID(displayName: displayName)
         super.init()
     }
@@ -170,6 +179,7 @@ extension iOSTransportClient: MCSessionDelegate {
 
 extension iOSTransportClient: MCNearbyServiceBrowserDelegate {
     public func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
+        guard info?["v"] == "1" else { return }
         DispatchQueue.main.async {
             if !self.discoveredPeers.contains(peerID) {
                 self.discoveredPeers.append(peerID)
