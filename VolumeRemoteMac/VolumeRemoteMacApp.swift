@@ -34,7 +34,8 @@ final class AppState: ObservableObject {
     init() {
         server.onPairingRequest = { [weak self] peer, respond in
             guard let self else { respond(false); return }
-            DispatchQueue.main.async {
+            Task { @MainActor [weak self] in
+                guard let self else { respond(false); return }
                 NSApplication.shared.activate(ignoringOtherApps: true)
                 let alert = NSAlert()
                 alert.messageText = "Allow \"\(peer.displayName)\" to control this Mac's volume?"
@@ -50,7 +51,7 @@ final class AppState: ObservableObject {
         }
 
         server.onPeerStateChange = { [weak self] peer, state in
-            DispatchQueue.main.async {
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isConnected = !self.server.connectedPeers.isEmpty
                 if state == .connected, let token = self.pendingPairingToken {
@@ -72,7 +73,9 @@ final class AppState: ObservableObject {
                         self.pendingPairingToken = nil
                         self.authenticatedPeer = nil
                     }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        try? await Task.sleep(nanoseconds: 300_000_000)
                         guard self.server.connectedPeers.isEmpty else { return }
                         self.server.stop()
                         self.server.start()
