@@ -31,6 +31,8 @@ public final class MacTransportServer: NSObject {
 
     public var onCommand: ((RemoteEnvelope, MCPeerID) -> Void)?
     public var onPeerStateChange: ((MCPeerID, MCSessionState) -> Void)?
+    /// Called on an arbitrary queue when an iOS device requests to pair. Call `respond(true/false)` to accept or deny.
+    public var onPairingRequest: ((MCPeerID, @escaping (Bool) -> Void) -> Void)?
 
     public init(displayName: String = ProcessInfo.processInfo.hostName) {
         self.myPeer = MCPeerID(displayName: displayName)
@@ -89,8 +91,14 @@ extension MacTransportServer: MCNearbyServiceAdvertiserDelegate {
             invitationHandler(false, nil)
             return
         }
-        // Auto-accept: this is a local-network app; the user initiated the pairing by running both apps.
-        invitationHandler(true, session)
+        if let onPairingRequest {
+            let currentSession = session
+            onPairingRequest(peerID) { accepted in
+                invitationHandler(accepted, accepted ? currentSession : nil)
+            }
+        } else {
+            invitationHandler(true, session)
+        }
     }
 
     public func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {}

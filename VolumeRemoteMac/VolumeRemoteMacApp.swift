@@ -27,13 +27,38 @@ final class AppState: ObservableObject {
 
     private let handler = CommandHandler()
     private let server = MacTransportServer()
+    private var pendingPairingToken: String?
+    private var sessionToken: String?
 
     init() {
+        server.onPairingRequest = { [weak self] peer, respond in
+            guard let self else { respond(false); return }
+            DispatchQueue.main.async {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                let alert = NSAlert()
+                alert.messageText = "Allow \"\(peer.displayName)\" to control this Mac's volume?"
+                alert.informativeText = "The device will be able to adjust volume and control media playback."
+                alert.addButton(withTitle: "Allow")
+                alert.addButton(withTitle: "Deny")
+                let accepted = alert.runModal() == .alertFirstButtonReturn
+                if accepted {
+                    self.pendingPairingToken = UUID().uuidString
+                }
+                respond(accepted)
+            }
+        }
+
         server.onPeerStateChange = { [weak self] peer, state in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.isConnected = state == .connected
-                if state == .notConnected {
+                if state == .connected, let token = self.pendingPairingToken {
+                    self.sessionToken = token
+                    self.pendingPairingToken = nil
+                    try? self.server.send(RemoteEnvelope(payload: .paired(sessionToken: token)), to: peer)
+                } else if state == .notConnected {
+                    self.sessionToken = nil
+                    self.pendingPairingToken = nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                         guard self.server.connectedPeers.isEmpty else { return }
                         self.server.stop()
@@ -64,6 +89,7 @@ final class AppState: ObservableObject {
     }
 
     private func dispatch(envelope: RemoteEnvelope, from peer: MCPeerID) async {
+        guard let token = sessionToken, envelope.sessionToken == token else { return }
         guard case .command(let cmd) = envelope.payload else { return }
         let responsePayload: RemoteEnvelope.Payload
         do {

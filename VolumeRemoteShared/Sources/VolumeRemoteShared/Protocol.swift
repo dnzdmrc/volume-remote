@@ -3,10 +3,13 @@ import Foundation
 public struct RemoteEnvelope: Codable, Sendable {
     public let id: UUID
     public let payload: Payload
+    /// iOS→Mac auth token. Set after pairing handshake; Mac rejects commands with wrong/nil token.
+    public let sessionToken: String?
 
-    public init(id: UUID = UUID(), payload: Payload) {
+    public init(id: UUID = UUID(), payload: Payload, sessionToken: String? = nil) {
         self.id = id
         self.payload = payload
+        self.sessionToken = sessionToken
     }
 
     public enum Payload: Codable, Sendable {
@@ -14,6 +17,8 @@ public struct RemoteEnvelope: Codable, Sendable {
         case volumeState(VolumeState)
         case ack(CommandAck)
         case error(RemoteError)
+        /// Mac→iOS: delivers the session token immediately after accepting a pairing request.
+        case paired(sessionToken: String)
     }
 }
 
