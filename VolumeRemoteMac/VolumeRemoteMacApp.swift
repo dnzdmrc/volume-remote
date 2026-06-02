@@ -52,7 +52,7 @@ final class AppState: ObservableObject {
         server.onPeerStateChange = { [weak self] peer, state in
             DispatchQueue.main.async {
                 guard let self else { return }
-                self.isConnected = state == .connected
+                self.isConnected = !self.server.connectedPeers.isEmpty
                 if state == .connected, let token = self.pendingPairingToken {
                     do {
                         try self.server.send(RemoteEnvelope(payload: .paired(sessionToken: token)), to: peer)
