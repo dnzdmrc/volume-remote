@@ -46,7 +46,11 @@ Start the Mac app first — it advertises the MPC service. The iPhone discovers 
 
 ## Notes
 
-Built for personal use, so a few things are hardcoded to my setup (device UDIDs, bundle IDs, app shortcut keys). Easy to adapt but not a plug-and-play release. Documentation was written with help from Claude.
+**App Store:** The media control feature uses `MRMediaRemoteSendCommand` from Apple's private MediaRemote framework, loaded at runtime via `dlopen`. This is what allows play/pause to work against any app (Spotify, VLC, browser tabs, etc.) rather than just the app currently registered as the system now-playing target. Apple rejects apps that use private frameworks, so this build is sideload/TestFlight only. The volume and transport layers have no such restriction.
+
+**Bundle IDs:** You'll need to set your own bundle identifiers and signing team in the Xcode project settings before building.
+
+Documentation written with help from Claude.
 
 ## License
 
