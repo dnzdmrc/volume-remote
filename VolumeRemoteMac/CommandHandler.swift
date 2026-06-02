@@ -150,11 +150,17 @@ struct CommandHandler {
         process.standardOutput = pipe
         process.standardError = pipe
         return try await withCheckedThrowingContinuation { continuation in
-            process.terminationHandler = { _ in
+            process.terminationHandler = { p in
                 let data = pipe.fileHandleForReading.readDataToEndOfFile()
                 let output = String(data: data, encoding: .utf8)?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                continuation.resume(returning: output)
+                if p.terminationStatus != 0 {
+                    continuation.resume(throwing: CommandError.unknown(
+                        output.isEmpty ? "osascript exited \(p.terminationStatus)" : output
+                    ))
+                } else {
+                    continuation.resume(returning: output)
+                }
             }
             do {
                 try process.run()
