@@ -36,18 +36,15 @@ final class RemoteController: NSObject, RemoteControlling {
 
     func handleDisconnect() {
         sessionToken = nil
-        let stale = pendingContinuations
-        pendingContinuations = [:]
-        for (id, cont) in stale {
-            pendingTimeouts.removeValue(forKey: id)?.cancel()
-            cont.resume(throwing: RemoteControllerError.disconnected)
+        for id in Array(pendingContinuations.keys) {
+            cancelPendingRequest(id: id, error: RemoteControllerError.disconnected)
         }
     }
 
-    private func cancelPendingRequest(id: UUID) {
+    private func cancelPendingRequest(id: UUID, error: Error = RemoteControllerError.disconnected) {
         guard let continuation = pendingContinuations.removeValue(forKey: id) else { return }
         pendingTimeouts.removeValue(forKey: id)?.cancel()
-        continuation.resume(throwing: RemoteControllerError.disconnected)
+        continuation.resume(throwing: error)
     }
 
     private func sendAndWait(command: RemoteCommand, reliable: Bool = true, timeoutSec: Double = 8) async throws -> RemoteEnvelope {
@@ -71,17 +68,13 @@ final class RemoteController: NSObject, RemoteControlling {
                 let timeoutTask = Task { [weak self] in
                     try? await Task.sleep(nanoseconds: UInt64(timeoutSec * 1_000_000_000))
                     guard !Task.isCancelled else { return }
-                    guard let self else { return }
-                    if let cont = self.pendingContinuations.removeValue(forKey: id) {
-                        self.pendingTimeouts.removeValue(forKey: id)
-                        cont.resume(throwing: RemoteControllerError.timedOut)
-                    }
+                    self?.cancelPendingRequest(id: id, error: RemoteControllerError.timedOut)
                 }
                 pendingTimeouts[id] = timeoutTask
             }
         }, onCancel: {
             Task { @MainActor [weak self] in
-                self?.cancelPendingRequest(id: id)
+                self?.cancelPendingRequest(id: id, error: RemoteControllerError.cancelled)
             }
         })
     }
@@ -123,6 +116,7 @@ enum RemoteControllerError: Error {
     case unexpectedResponse
     case serverError(String)
     case disconnected
+    case cancelled
     case notPaired
     case timedOut
 }
