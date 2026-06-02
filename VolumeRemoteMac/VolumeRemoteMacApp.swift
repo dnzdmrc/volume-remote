@@ -29,6 +29,7 @@ final class AppState: ObservableObject {
     private let server = MacTransportServer()
     private var pendingPairingToken: String?
     private var sessionToken: String?
+    private var authenticatedPeer: MCPeerID?
 
     init() {
         server.onPairingRequest = { [weak self] peer, respond in
@@ -53,12 +54,24 @@ final class AppState: ObservableObject {
                 guard let self else { return }
                 self.isConnected = state == .connected
                 if state == .connected, let token = self.pendingPairingToken {
-                    self.sessionToken = token
-                    self.pendingPairingToken = nil
-                    try? self.server.send(RemoteEnvelope(payload: .paired(sessionToken: token)), to: peer)
+                    do {
+                        try self.server.send(RemoteEnvelope(payload: .paired(sessionToken: token)), to: peer)
+                        self.sessionToken = token
+                        self.pendingPairingToken = nil
+                        self.authenticatedPeer = peer
+                    } catch {
+                        self.sessionToken = nil
+                        self.pendingPairingToken = nil
+                        self.authenticatedPeer = nil
+                        self.server.stop()
+                        self.server.start()
+                    }
                 } else if state == .notConnected {
-                    self.sessionToken = nil
-                    self.pendingPairingToken = nil
+                    if peer == self.authenticatedPeer {
+                        self.sessionToken = nil
+                        self.pendingPairingToken = nil
+                        self.authenticatedPeer = nil
+                    }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                         guard self.server.connectedPeers.isEmpty else { return }
                         self.server.stop()

@@ -49,7 +49,7 @@ final class iOSAppState: ObservableObject {
         ctrl.client.onStateChange = { [weak self] state in
             guard let self else { return }
             if state == .connected {
-                self.remoteVM.connectionOK = true
+                return
             } else if state == .notConnected {
                 self.remoteVM.connectionOK = false
                 self.controller.handleDisconnect()
@@ -59,6 +59,10 @@ final class iOSAppState: ObservableObject {
                     self.controller.client.startBrowsing()
                 }
             }
+        }
+
+        ctrl.onAuthenticated = { [weak self] in
+            self?.remoteVM.connectionOK = true
         }
 
         ctrl.client.startBrowsing()
