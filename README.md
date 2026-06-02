@@ -3,14 +3,9 @@
 Turn your iPhone into a wireless remote for Mac volume and media playback — no router, no pairing UI, no companion app to install separately.
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" width="250" alt="Demo">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/remote-ember.png" width="180" alt="Remote — Ember">
-  <img src="docs/screenshots/remote-sand.png" width="180" alt="Remote — Sand">
-  <img src="docs/screenshots/trackpad-ember.png" width="180" alt="Trackpad">
-  <img src="docs/screenshots/deck-sand.png" width="180" alt="Deck">
+  <img src="docs/screenshots/demo-volume.gif" width="220" alt="Volume control">
+  <img src="docs/screenshots/demo-controls.gif" width="220" alt="Trackpad and Deck">
+  <img src="docs/screenshots/demo-arctic.gif" width="220" alt="Arctic dark theme">
 </p>
 
 ## What it does
