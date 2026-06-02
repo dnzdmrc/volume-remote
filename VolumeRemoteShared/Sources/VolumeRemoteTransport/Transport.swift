@@ -117,7 +117,7 @@ public final class iOSTransportClient: NSObject {
     public private(set) var discoveredPeers: [MCPeerID] = []
     public private(set) var connectedPeer: MCPeerID?
 
-    public var onStateChange: ((MCSessionState) -> Void)?
+    public var onStateChange: ((MCPeerID, MCSessionState) -> Void)?
     public var onResponse: ((RemoteEnvelope) -> Void)?
     public var onPeerDiscovered: ((MCPeerID) -> Void)?
     public var onPeerLost: ((MCPeerID) -> Void)?
@@ -170,12 +170,20 @@ public final class iOSTransportClient: NSObject {
 extension iOSTransportClient: MCSessionDelegate {
     public func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
         DispatchQueue.main.async {
-            if state == .connected {
+            switch state {
+            case .connected:
                 self.connectedPeer = peerID
-            } else if state == .notConnected, peerID == self.connectedPeer {
+                self.onStateChange?(peerID, state)
+            case .notConnected where peerID == self.connectedPeer:
+                // Our established connection dropped.
                 self.connectedPeer = nil
+                self.onStateChange?(peerID, state)
+            case .notConnected where self.connectedPeer == nil:
+                // Failed invite / rejected connection — never reached .connected.
+                self.onStateChange?(peerID, state)
+            default:
+                break
             }
-            self.onStateChange?(state)
         }
     }
 
