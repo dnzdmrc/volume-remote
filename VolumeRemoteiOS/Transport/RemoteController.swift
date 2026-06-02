@@ -43,30 +43,46 @@ final class RemoteController: NSObject, RemoteControlling {
         }
     }
 
+    private func cancelPendingRequest(id: UUID) {
+        guard let continuation = pendingContinuations.removeValue(forKey: id) else { return }
+        pendingTimeouts.removeValue(forKey: id)?.cancel()
+        continuation.resume(throwing: RemoteControllerError.disconnected)
+    }
+
     private func sendAndWait(command: RemoteCommand, reliable: Bool = true, timeoutSec: Double = 8) async throws -> RemoteEnvelope {
         guard let sessionToken else { throw RemoteControllerError.notPaired }
         let envelope = RemoteEnvelope(payload: .command(command), sessionToken: sessionToken)
         let id = envelope.id
-        return try await withCheckedThrowingContinuation { continuation in
-            pendingContinuations[id] = continuation
-            do {
-                try client.send(envelope, reliable: reliable)
-            } catch {
-                pendingContinuations.removeValue(forKey: id)
-                continuation.resume(throwing: error)
-                return
-            }
-            let timeoutTask = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(timeoutSec * 1_000_000_000))
-                guard !Task.isCancelled else { return }
-                guard let self else { return }
-                if let cont = self.pendingContinuations.removeValue(forKey: id) {
-                    self.pendingTimeouts.removeValue(forKey: id)
-                    cont.resume(throwing: RemoteControllerError.timedOut)
+        return try await withTaskCancellationHandler(operation: {
+            try await withCheckedThrowingContinuation { continuation in
+                pendingContinuations[id] = continuation
+                if Task.isCancelled {
+                    cancelPendingRequest(id: id)
+                    return
                 }
+                do {
+                    try client.send(envelope, reliable: reliable)
+                } catch {
+                    pendingContinuations.removeValue(forKey: id)
+                    continuation.resume(throwing: error)
+                    return
+                }
+                let timeoutTask = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: UInt64(timeoutSec * 1_000_000_000))
+                    guard !Task.isCancelled else { return }
+                    guard let self else { return }
+                    if let cont = self.pendingContinuations.removeValue(forKey: id) {
+                        self.pendingTimeouts.removeValue(forKey: id)
+                        cont.resume(throwing: RemoteControllerError.timedOut)
+                    }
+                }
+                pendingTimeouts[id] = timeoutTask
             }
-            pendingTimeouts[id] = timeoutTask
-        }
+        }, onCancel: {
+            Task { @MainActor [weak self] in
+                self?.cancelPendingRequest(id: id)
+            }
+        })
     }
 
     func volumeGet() async throws -> VolumeState {
