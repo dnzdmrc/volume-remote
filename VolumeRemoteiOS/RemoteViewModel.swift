@@ -13,7 +13,7 @@ final class RemoteViewModel: ObservableObject {
     var onReconnect: (() -> Void)?
 
     private var holdTask: Task<Void, Never>?
-    private var setTask: Task<Void, Never>?
+    private let cmdQueue = VolumeCommandQueue()
     private let remote: any RemoteControlling
 
     init(remote: any RemoteControlling) {
@@ -66,8 +66,7 @@ final class RemoteViewModel: ObservableObject {
 
             let first = up ? min(100, volume + 2) : max(0, volume - 2)
             volume = first
-            setTask?.cancel()
-            setTask = Task { try? await remote.volumeSet(first) }
+            await cmdQueue.enqueue(first, via: remote)
 
             try? await Task.sleep(nanoseconds: 320_000_000)
             guard !Task.isCancelled else { return }
@@ -80,8 +79,7 @@ final class RemoteViewModel: ObservableObject {
             while !Task.isCancelled {
                 let next = up ? min(100, volume + 2) : max(0, volume - 2)
                 volume = next
-                setTask?.cancel()
-                setTask = Task { try? await remote.volumeSet(next) }
+                await cmdQueue.enqueue(next, via: remote)
                 try? await Task.sleep(nanoseconds: 55_000_000)
             }
         }
@@ -90,8 +88,6 @@ final class RemoteViewModel: ObservableObject {
     func endHoldVolume() {
         holdTask?.cancel()
         holdTask = nil
-        setTask?.cancel()
-        setTask = nil
         let final = volume
         Task { if let s = try? await remote.volumeSet(final) { applyState(s) } }
     }

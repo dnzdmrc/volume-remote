@@ -20,6 +20,7 @@
 		BB0035 /* HoldButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0015 /* HoldButton.swift */; };
 		BB0036 /* MediaControlRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0016 /* MediaControlRow.swift */; };
 		BB0037 /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0017 /* RemoteView.swift */; };
+		BB0038 /* VolumeCommandQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0021 /* VolumeCommandQueue.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
 		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
 		BB0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0020 /* Assets.xcassets */; };
@@ -43,6 +44,7 @@
 		BB0018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BB0019 /* VolumeRemoteiOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolumeRemoteiOS.entitlements; sourceTree = "<group>"; };
 		BB0020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BB0021 /* VolumeCommandQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeCommandQueue.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -107,6 +109,7 @@
 				BB0015 /* HoldButton.swift */,
 				BB0016 /* MediaControlRow.swift */,
 				BB0017 /* RemoteView.swift */,
+				BB0021 /* VolumeCommandQueue.swift */,
 				BB0018 /* Info.plist */,
 				BB0019 /* VolumeRemoteiOS.entitlements */,
 				BB0020 /* Assets.xcassets */,
@@ -255,6 +258,7 @@
 				BB0035 /* HoldButton.swift in Sources */,
 				BB0036 /* MediaControlRow.swift in Sources */,
 				BB0037 /* RemoteView.swift in Sources */,
+				BB0038 /* VolumeCommandQueue.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
