@@ -30,14 +30,14 @@ VolumeRemoteShared/   Wire types shared between both targets (Swift package)
 
 ## Build
 
-Open `.xcworkspace`, not `.xcodeproj` — local packages only resolve through the workspace.
+Open `VolumeRemote.xcodeproj` in Xcode.
 
 ```bash
 # Mac target
-xcodebuild -workspace VolumeRemote.xcworkspace -scheme VolumeRemoteMac build
+xcodebuild -project VolumeRemote.xcodeproj -scheme VolumeRemoteMac build
 
 # iOS — substitute your device UDID
-xcodebuild -workspace VolumeRemote.xcworkspace \
+xcodebuild -project VolumeRemote.xcodeproj \
   -scheme VolumeRemoteiOS \
   -destination "id=YOUR_DEVICE_UDID" build
 ```
@@ -49,8 +49,6 @@ Start the Mac app first — it advertises the MPC service. The iPhone discovers 
 **App Store:** The media control feature uses `MRMediaRemoteSendCommand` from Apple's private MediaRemote framework, loaded at runtime via `dlopen`. This is what allows play/pause to work against any app (Spotify, VLC, browser tabs, etc.) rather than just the app currently registered as the system now-playing target. Apple rejects apps that use private frameworks, so this build is sideload/TestFlight only. The volume and transport layers have no such restriction.
 
 **Bundle IDs:** You'll need to set your own bundle identifiers and signing team in the Xcode project settings before building.
-
-
 
 ## License
 
