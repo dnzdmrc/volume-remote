@@ -44,6 +44,10 @@ xcodebuild -workspace VolumeRemote.xcworkspace \
 
 Start the Mac app first — it advertises the MPC service. The iPhone discovers and connects automatically.
 
+## Notes
+
+Built for personal use, so a few things are hardcoded to my setup (device UDIDs, bundle IDs, app shortcut keys). Easy to adapt but not a plug-and-play release. 
+
 ## License
 
 MIT
