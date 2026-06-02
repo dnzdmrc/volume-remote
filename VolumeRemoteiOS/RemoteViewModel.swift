@@ -26,15 +26,13 @@ final class RemoteViewModel: ObservableObject {
 
     private func syncVolume() async {
         guard let state = try? await remote.volumeGet() else { return }
-        guard volume != state.volume || muted != state.muted else { return }
-        volume = state.volume
-        muted  = state.muted
+        applyState(state)
     }
 
     private func applyState(_ state: VolumeState) {
-        guard volume != state.volume || muted != state.muted else { return }
-        volume = state.volume
-        muted  = state.muted
+        volume    = state.volume
+        muted     = state.muted
+        isPlaying = state.isPlaying
     }
 
     func volumeUp() {
@@ -93,26 +91,29 @@ final class RemoteViewModel: ObservableObject {
     }
 
     func mediaTogglePlayPause() {
+        let previous = isPlaying
         isPlaying.toggle()
         Task {
             do { try await remote.mediaTogglePlayPause() }
-            catch { lastError = error.localizedDescription }
+            catch { isPlaying = previous; lastError = error.localizedDescription }
         }
     }
 
     func mediaPlay() {
+        let previous = isPlaying
         isPlaying = true
         Task {
             do { try await remote.mediaPlay() }
-            catch { lastError = error.localizedDescription }
+            catch { isPlaying = previous; lastError = error.localizedDescription }
         }
     }
 
     func mediaPause() {
+        let previous = isPlaying
         isPlaying = false
         Task {
             do { try await remote.mediaPause() }
-            catch { lastError = error.localizedDescription }
+            catch { isPlaying = previous; lastError = error.localizedDescription }
         }
     }
 }

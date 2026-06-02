@@ -36,10 +36,19 @@ public enum RemoteCommand: Codable, Sendable {
 public struct VolumeState: Codable, Sendable {
     public let volume: Int
     public let muted: Bool
+    public let isPlaying: Bool
 
-    public init(volume: Int, muted: Bool) {
+    public init(volume: Int, muted: Bool, isPlaying: Bool = false) {
         self.volume = volume
         self.muted = muted
+        self.isPlaying = isPlaying
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        volume    = try c.decode(Int.self,  forKey: .volume)
+        muted     = try c.decode(Bool.self, forKey: .muted)
+        isPlaying = try c.decodeIfPresent(Bool.self, forKey: .isPlaying) ?? false
     }
 }
 
