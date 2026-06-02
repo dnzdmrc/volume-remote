@@ -28,13 +28,39 @@ The iPhone shows a volume ring and media controls. Tapping or holding the +/− 
 
 The **Trackpad** tab turns the iPhone screen into a wireless trackpad — two-finger scroll, long-press right-click, and a keyboard strip for typing. The **Deck** tab gives one-tap access to running apps, Mission Control, Spotlight, Screenshot, Area Shot, Lock Screen, Force Quit, and more.
 
-### Themes
+### Design & Themes
+
+The visual layer was built as deliberate practice in SwiftUI design and UI craft — not just a functional prototype but an attempt at a polished, opinionated product. The goal was to explore how far pure SwiftUI theming could go without third-party libraries.
+
+**Three color schemes, each with a distinct mood:**
 
 <p align="center">
+  <img src="docs/screenshots/remote-arctic.png" width="170" alt="Arctic — dark">
+  <img src="docs/screenshots/remote-ember.png" width="170" alt="Ember — dark warm">
+  <img src="docs/screenshots/remote-sand.png" width="170" alt="Sand — light">
+</p>
+
+| Theme | Background | Accent | Feel |
+|-------|-----------|--------|------|
+| **Arctic** | Near-black `#1C1C1E` | Cool white | Minimal, focused |
+| **Ember** | Deep `#1A1208` | Amber `#D4860A` | Warm, energetic |
+| **Sand** | Cream `#F5EFE6` | Terracotta `#B85C38` | Light, calm |
+
+The same component tree renders all three — colors are driven by a single `AppTheme` environment value so every view responds to a theme change without conditionals scattered across the codebase.
+
+**Cute Mode — an aesthetic experiment:**
+
+<p align="center">
+  <img src="docs/screenshots/cute-mode.png" width="220" alt="Cute Mode">
+  &nbsp;
   <img src="docs/screenshots/demo-arctic.gif" width="220" alt="Arctic dark theme demo">
 </p>
 
-Three built-in themes: **Arctic** (dark), **Ember** (dark/warm), **Sand** (light). A **Cute Mode** toggle switches to a pastel sticker aesthetic across all tabs.
+Cute Mode toggles a parallel aesthetic: pastel palette, sticker-style iconography, rounded pill shapes, and micro-copy rewrites ("use my buttons ♡" instead of "Phone Buttons → Mac"). It shares the same component structure — only tokens, icons, and copy change. The exercise was in understanding how far a design system can flex before it needs separate components.
+
+<p align="center">
+  <img src="docs/screenshots/settings-themes.png" width="220" alt="Theme picker in Settings">
+</p>
 
 ## How it's built
 
