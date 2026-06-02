@@ -185,24 +185,55 @@ struct CommandHandler {
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
-        return try await withCheckedThrowingContinuation { continuation in
-            process.terminationHandler = { p in
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                let output = String(data: data, encoding: .utf8)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                if p.terminationStatus != 0 {
-                    continuation.resume(throwing: CommandError.unknown(
-                        output.isEmpty ? "osascript exited \(p.terminationStatus)" : output
-                    ))
-                } else {
-                    continuation.resume(returning: output)
+
+        // Shared guard: NSLock + nil-out ensures exactly one resume regardless of
+        // whether terminationHandler or onCancel fires first. `launched` prevents
+        // terminate() on an un-started Process (which raises NSInternalInconsistencyException).
+        final class Guard: @unchecked Sendable {
+            let lock = NSLock()
+            var cont: CheckedContinuation<String, Error>?
+            var launched = false
+            func finish(_ result: Result<String, Error>) {
+                lock.lock(); defer { lock.unlock() }
+                guard let c = cont else { return }
+                cont = nil
+                c.resume(with: result)
+            }
+        }
+        let g = Guard()
+
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                g.lock.lock()
+                g.cont = continuation
+                g.lock.unlock()
+                // Mirror sendAndWait: if the task was already cancelled when
+                // withTaskCancellationHandler entered, onCancel fired before cont
+                // was stored — catch that window here.
+                if Task.isCancelled {
+                    g.finish(.failure(CancellationError()))
+                    return
+                }
+                process.terminationHandler = { p in
+                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                    let output = String(data: data, encoding: .utf8)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    g.finish(p.terminationStatus != 0
+                        ? .failure(CommandError.unknown(
+                            output.isEmpty ? "osascript exited \(p.terminationStatus)" : output))
+                        : .success(output))
+                }
+                do {
+                    try process.run()
+                    g.lock.lock(); g.launched = true; g.lock.unlock()
+                } catch {
+                    g.finish(.failure(error))
                 }
             }
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-            }
+        } onCancel: {
+            g.lock.lock(); let shouldTerminate = g.launched; g.lock.unlock()
+            if shouldTerminate { process.terminate() }
+            g.finish(.failure(CancellationError()))
         }
     }
 
