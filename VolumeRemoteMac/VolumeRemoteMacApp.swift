@@ -138,7 +138,11 @@ final class AppState: ObservableObject {
         } catch {
             responsePayload = .error(RemoteError(commandId: envelope.id, message: error.localizedDescription))
         }
-        try? server.send(RemoteEnvelope(id: envelope.id, payload: responsePayload), to: peer)
+        do {
+            try server.send(RemoteEnvelope(id: envelope.id, payload: responsePayload), to: peer)
+        } catch {
+            print("[VolumeRemote] response send failed: \(error)")
+        }
     }
 }
 
