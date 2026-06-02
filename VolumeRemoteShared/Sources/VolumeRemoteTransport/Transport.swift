@@ -25,6 +25,7 @@ public final class MacTransportServer: NSObject {
     private let myPeer: MCPeerID
     private var session: MCSession?
     private var advertiser: MCNearbyServiceAdvertiser?
+    private let pairingLock = NSLock()
     private var pairingInFlight = false
 
     public var onCommand: ((RemoteEnvelope, MCPeerID) -> Void)?
@@ -89,18 +90,29 @@ extension MacTransportServer: MCNearbyServiceAdvertiserDelegate {
             invitationHandler(false, nil)
             return
         }
+        // Atomically check-and-set pairingInFlight — advertiser delegate and respond
+        // closure run on different queues so the bare var would race.
+        pairingLock.lock()
         guard !pairingInFlight else {
+            pairingLock.unlock()
             invitationHandler(false, nil)
             return
         }
+        pairingInFlight = true
+        pairingLock.unlock()
+
         if let onPairingRequest {
             let currentSession = session
-            pairingInFlight = true
-            onPairingRequest(peerID) { accepted in
-                self.pairingInFlight = false
+            onPairingRequest(peerID) { [weak self] accepted in
+                self?.pairingLock.lock()
+                self?.pairingInFlight = false
+                self?.pairingLock.unlock()
                 invitationHandler(accepted, accepted ? currentSession : nil)
             }
         } else {
+            pairingLock.lock()
+            pairingInFlight = false
+            pairingLock.unlock()
             invitationHandler(true, session)
         }
     }
