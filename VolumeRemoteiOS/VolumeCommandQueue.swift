@@ -17,7 +17,12 @@ actor VolumeCommandQueue {
     private func flush(via remote: any RemoteControlling) async {
         while let value = pending {
             pending = nil
-            _ = try? await remote.volumeSet(value)
+            do {
+                _ = try await remote.volumeSet(value)
+            } catch {
+                // Stop flushing on any transport/auth error — don't hammer a broken connection
+                break
+            }
         }
         flushing = false
     }

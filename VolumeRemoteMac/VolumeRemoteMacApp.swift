@@ -102,7 +102,20 @@ final class AppState: ObservableObject {
     }
 
     private func dispatch(envelope: RemoteEnvelope, from peer: MCPeerID) async {
-        guard let token = sessionToken, envelope.sessionToken == token else { return }
+        // Not paired yet — silent drop (don't reveal the app is reachable)
+        guard let token = sessionToken else { return }
+        // No token provided — silent drop (backward compat + no info leak)
+        guard envelope.sessionToken != nil else { return }
+        // Paired but wrong token — fast failure so iOS doesn't wait 8 s for timeout
+        guard envelope.sessionToken == token else {
+            let errPayload = RemoteEnvelope.Payload.error(RemoteError(commandId: envelope.id, message: "Unauthorized"))
+            do {
+                try server.send(RemoteEnvelope(id: envelope.id, payload: errPayload), to: peer)
+            } catch {
+                print("[VolumeRemote] failed to send Unauthorized error: \(error)")
+            }
+            return
+        }
         guard case .command(let cmd) = envelope.payload else { return }
         let responsePayload: RemoteEnvelope.Payload
         do {
