@@ -46,11 +46,9 @@ final class iOSAppState: ObservableObject {
             }
         }
 
-        ctrl.client.onStateChange = { [weak self] state in
+        ctrl.client.onStateChange = { [weak self] _, state in
             guard let self else { return }
-            if state == .connected {
-                return
-            } else if state == .notConnected {
+            if state == .notConnected {
                 self.remoteVM.connectionOK = false
                 self.controller.handleDisconnect()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
