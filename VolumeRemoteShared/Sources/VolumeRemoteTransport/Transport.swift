@@ -7,15 +7,12 @@ import UIKit
 
 public let kServiceType = "volumeremote"
 
-private let _encoder = JSONEncoder()
-private let _decoder = JSONDecoder()
-
 private func _encode(_ envelope: RemoteEnvelope) throws -> Data {
-    try _encoder.encode(envelope)
+    try JSONEncoder().encode(envelope)
 }
 
 private func _decode(_ data: Data) throws -> RemoteEnvelope {
-    try _decoder.decode(RemoteEnvelope.self, from: data)
+    try JSONDecoder().decode(RemoteEnvelope.self, from: data)
 }
 
 public enum TransportError: Error, Sendable {
