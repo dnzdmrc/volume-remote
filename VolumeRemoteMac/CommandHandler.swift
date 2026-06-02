@@ -10,15 +10,31 @@ private enum MRMediaRemoteBridge {
     static let commandTogglePlayPause: UInt32 = 2
 
     typealias SendCommandFn = @convention(c) (UInt32, AnyObject?) -> Void
+    typealias GetIsPlayingFn = @convention(c) (AnyObject, @escaping @convention(block) (Bool) -> Void) -> Void
+
+    private static let handle: UnsafeMutableRawPointer? = dlopen(
+        "/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote",
+        RTLD_NOW
+    )
 
     static let sendCommand: SendCommandFn? = {
-        guard let handle = dlopen(
-            "/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote",
-            RTLD_NOW
-        ) else { return nil }
-        guard let sym = dlsym(handle, "MRMediaRemoteSendCommand") else { return nil }
+        guard let h = handle, let sym = dlsym(h, "MRMediaRemoteSendCommand") else { return nil }
         return unsafeBitCast(sym, to: SendCommandFn.self)
     }()
+
+    static let getIsPlayingFn: GetIsPlayingFn? = {
+        guard let h = handle, let sym = dlsym(h, "MRMediaRemoteGetNowPlayingApplicationIsPlaying") else { return nil }
+        return unsafeBitCast(sym, to: GetIsPlayingFn.self)
+    }()
+
+    static func isPlaying() async -> Bool {
+        guard let fn = getIsPlayingFn else { return false }
+        return await withCheckedContinuation { continuation in
+            fn(DispatchQueue.main as AnyObject) { playing in
+                continuation.resume(returning: playing)
+            }
+        }
+    }
 }
 
 enum CommandError: Error, LocalizedError {
@@ -63,8 +79,9 @@ struct CommandHandler {
         var muteSize = UInt32(MemoryLayout<UInt32>.size)
         let muteStatus = AudioObjectGetPropertyData(deviceID, &muteAddress, 0, nil, &muteSize, &muteValue)
         let muted = muteStatus == noErr ? muteValue != 0 : false
+        let playing = await MRMediaRemoteBridge.isPlaying()
 
-        return VolumeState(volume: Int(volumeScalar * 100), muted: muted)
+        return VolumeState(volume: Int(volumeScalar * 100), muted: muted, isPlaying: playing)
     }
 
     func setVolume(_ value: Int) async throws -> VolumeState {
@@ -183,7 +200,8 @@ struct CommandHandler {
                 if key == "output muted" { muted = val == "true" }
             }
         }
-        return VolumeState(volume: vol, muted: muted)
+        let playing = await MRMediaRemoteBridge.isPlaying()
+        return VolumeState(volume: vol, muted: muted, isPlaying: playing)
     }
 
     private func setVolumeOsascript(_ value: Int) async throws -> VolumeState {
