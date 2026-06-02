@@ -1,6 +1,10 @@
 # VolumeRemote
 
 [![Build](https://github.com/dnzdmrc/volume-remote/actions/workflows/build.yml/badge.svg)](https://github.com/dnzdmrc/volume-remote/actions/workflows/build.yml)
+![Swift](https://img.shields.io/badge/Swift-5.9-orange?logo=swift)
+![iOS](https://img.shields.io/badge/iOS-17%2B-blue?logo=apple)
+![macOS](https://img.shields.io/badge/macOS-14%2B-blue?logo=apple)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 Turn your iPhone into a wireless remote for your Mac — volume, media playback, trackpad, and system shortcuts. Peer-to-peer over Apple AWDL (the same layer as AirDrop): no router, no internet, no account required.
 
