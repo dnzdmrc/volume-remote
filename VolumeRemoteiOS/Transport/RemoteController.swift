@@ -20,6 +20,7 @@ final class RemoteController: NSObject, RemoteControlling {
 
     private func handleResponse(_ envelope: RemoteEnvelope) {
         if case .paired(let token) = envelope.payload {
+            guard sessionToken == nil else { return }
             sessionToken = token
             onAuthenticated?()
             return
