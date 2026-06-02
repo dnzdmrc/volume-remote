@@ -120,16 +120,16 @@ VolumeRemoteShared/   Wire types shared between both targets (Swift package)
 
 ## Build
 
-Open `VolumeRemote.xcodeproj` in Xcode.
+Open `VolumeRemote.xcworkspace` in Xcode (use the workspace, not the `.xcodeproj` — the workspace includes the local Swift package).
 
 ```bash
 # Mac target
-xcodebuild -project VolumeRemote.xcodeproj -scheme VolumeRemoteMac build
+xcodebuild -workspace VolumeRemote.xcworkspace -scheme VolumeRemoteMac build
 
 # iOS — find your device UDID first:
 #   Xcode → Window → Devices and Simulators → select device → copy Identifier
 #   or: xcrun xctrace list devices
-xcodebuild -project VolumeRemote.xcodeproj \
+xcodebuild -workspace VolumeRemote.xcworkspace \
   -scheme VolumeRemoteiOS \
   -destination "id=<YOUR_DEVICE_UDID>" build
 ```
