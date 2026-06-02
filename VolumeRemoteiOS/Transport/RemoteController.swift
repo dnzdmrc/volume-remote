@@ -6,6 +6,7 @@ import VolumeRemoteTransport
 final class RemoteController: NSObject, RemoteControlling {
     let client: iOSTransportClient
     private(set) var sessionToken: String?
+    var onAuthenticated: (() -> Void)?
     private var pendingContinuations: [UUID: CheckedContinuation<RemoteEnvelope, Error>] = [:]
     private var pendingTimeouts: [UUID: Task<Void, Never>] = [:]
 
@@ -20,6 +21,7 @@ final class RemoteController: NSObject, RemoteControlling {
     private func handleResponse(_ envelope: RemoteEnvelope) {
         if case .paired(let token) = envelope.payload {
             sessionToken = token
+            onAuthenticated?()
             return
         }
         guard let continuation = pendingContinuations.removeValue(forKey: envelope.id) else { return }
@@ -42,6 +44,7 @@ final class RemoteController: NSObject, RemoteControlling {
     }
 
     private func sendAndWait(command: RemoteCommand, reliable: Bool = true, timeoutSec: Double = 8) async throws -> RemoteEnvelope {
+        guard let sessionToken else { throw RemoteControllerError.notPaired }
         let envelope = RemoteEnvelope(payload: .command(command), sessionToken: sessionToken)
         let id = envelope.id
         return try await withCheckedThrowingContinuation { continuation in
@@ -103,5 +106,6 @@ enum RemoteControllerError: Error {
     case unexpectedResponse
     case serverError(String)
     case disconnected
+    case notPaired
     case timedOut
 }
