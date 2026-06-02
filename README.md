@@ -36,10 +36,12 @@ Open `VolumeRemote.xcodeproj` in Xcode.
 # Mac target
 xcodebuild -project VolumeRemote.xcodeproj -scheme VolumeRemoteMac build
 
-# iOS — substitute your device UDID
+# iOS — find your device UDID first:
+#   Xcode → Window → Devices and Simulators → select device → copy Identifier
+#   or: xcrun xctrace list devices
 xcodebuild -project VolumeRemote.xcodeproj \
   -scheme VolumeRemoteiOS \
-  -destination "id=YOUR_DEVICE_UDID" build
+  -destination "id=<YOUR_DEVICE_UDID>" build
 ```
 
 Start the Mac app first — it advertises the MPC service. The iPhone discovers and connects automatically.
