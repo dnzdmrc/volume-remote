@@ -2,6 +2,17 @@
 
 Turn your iPhone into a wireless remote for Mac volume and media playback — no router, no pairing UI, no companion app to install separately.
 
+<p align="center">
+  <img src="docs/screenshots/demo.gif" width="250" alt="Demo">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/remote-ember.png" width="180" alt="Remote — Ember">
+  <img src="docs/screenshots/remote-sand.png" width="180" alt="Remote — Sand">
+  <img src="docs/screenshots/trackpad-ember.png" width="180" alt="Trackpad">
+  <img src="docs/screenshots/deck-sand.png" width="180" alt="Deck">
+</p>
+
 ## What it does
 
 The iPhone shows a volume ring and media controls. Tapping or holding adjusts Mac volume in real time; the media buttons hit whatever's playing in any app. Communication is peer-to-peer over Apple AWDL (same layer as AirDrop) so it works with Wi-Fi off, on a hotspot, or with no shared network at all. Both devices connect automatically when the apps are open.
