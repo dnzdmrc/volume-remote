@@ -7,11 +7,11 @@ Turn your iPhone into a wireless remote for your Mac — volume, media playback,
 ### Volume & Media
 
 <p align="center">
-  <img src="docs/screenshots/demo-volume.gif" width="220" alt="Volume control demo">
+  <img src="docs/screenshots/demo-volume.gif" width="170" alt="Volume control demo">
   &nbsp;
-  <img src="docs/screenshots/remote-ember.png" width="180" alt="Remote — Ember theme">
+  <img src="docs/screenshots/remote-ember.png" width="170" alt="Remote — Ember theme">
   &nbsp;
-  <img src="docs/screenshots/remote-sand.png" width="180" alt="Remote — Sand theme">
+  <img src="docs/screenshots/remote-sand.png" width="170" alt="Remote — Sand theme">
 </p>
 
 The iPhone shows a volume ring and media controls. Tapping or holding the +/− buttons adjusts Mac volume in real time; the ring gives immediate visual feedback before the server ack comes back. The media buttons (play/pause, skip, stop) hit whatever app is playing — Spotify, VLC, browser tabs, anything. A **Phone Buttons → Mac** toggle mirrors the iPhone's physical volume buttons to the Mac.
@@ -19,24 +19,28 @@ The iPhone shows a volume ring and media controls. Tapping or holding the +/− 
 ### Trackpad & Deck
 
 <p align="center">
-  <img src="docs/screenshots/demo-controls.gif" width="220" alt="Trackpad and Deck demo">
+  <img src="docs/screenshots/demo-controls.gif" width="170" alt="Trackpad and Deck demo">
   &nbsp;
-  <img src="docs/screenshots/trackpad-ember.png" width="180" alt="Trackpad tab">
+  <img src="docs/screenshots/trackpad-ember.png" width="170" alt="Trackpad tab">
   &nbsp;
-  <img src="docs/screenshots/deck-sand.png" width="180" alt="Deck tab">
+  <img src="docs/screenshots/deck-sand.png" width="170" alt="Deck tab">
 </p>
 
 The **Trackpad** tab turns the iPhone screen into a wireless trackpad — two-finger scroll, long-press right-click, and a keyboard strip for typing. The **Deck** tab gives one-tap access to running apps, Mission Control, Spotlight, Screenshot, Area Shot, Lock Screen, Force Quit, and more.
 
 ### Design & Themes
 
-The visual layer was built as deliberate practice in SwiftUI design and UI craft — not just a functional prototype but an attempt at a polished, opinionated product. The goal was to explore how far pure SwiftUI theming could go without third-party libraries.
+The visual layer was built as deliberate practice in SwiftUI design and UI craft — an attempt to go beyond a functional prototype and ship something that felt polished and intentional. The goal: explore how far a pure SwiftUI design system can stretch without third-party libraries.
 
-**Three color schemes, each with a distinct mood:**
+**Three base themes, each with a distinct mood:**
 
 <p align="center">
+  <img src="docs/screenshots/demo-arctic.gif" width="170" alt="Arctic in action">
+  &nbsp;
   <img src="docs/screenshots/remote-arctic.png" width="170" alt="Arctic — dark">
+  &nbsp;
   <img src="docs/screenshots/remote-ember.png" width="170" alt="Ember — dark warm">
+  &nbsp;
   <img src="docs/screenshots/remote-sand.png" width="170" alt="Sand — light">
 </p>
 
@@ -46,21 +50,45 @@ The visual layer was built as deliberate practice in SwiftUI design and UI craft
 | **Ember** | Deep `#1A1208` | Amber `#D4860A` | Warm, energetic |
 | **Sand** | Cream `#F5EFE6` | Terracotta `#B85C38` | Light, calm |
 
-The same component tree renders all three — colors are driven by a single `AppTheme` environment value so every view responds to a theme change without conditionals scattered across the codebase.
+Colors are driven by a single `AppTheme` environment value — the entire component tree re-renders on a theme change with no scattered conditionals.
 
-**Cute Mode — an aesthetic experiment:**
+---
+
+**Cute Mode** is a parallel aesthetic layer: pastel palette, sticker iconography, rounded pills, and micro-copy rewrites ("use my buttons ♡"). It unlocks its own customisation panel with **5 palettes × 3 dial styles × 2 fonts**, giving 30 visual combinations.
+
+*Palettes:*
 
 <p align="center">
-  <img src="docs/screenshots/cute-mode.png" width="220" alt="Cute Mode">
+  <img src="docs/screenshots/cute-peony.png" width="130" alt="Peony">
   &nbsp;
-  <img src="docs/screenshots/demo-arctic.gif" width="220" alt="Arctic dark theme demo">
+  <img src="docs/screenshots/cute-butter.png" width="130" alt="Butter">
+  &nbsp;
+  <img src="docs/screenshots/cute-matcha.png" width="130" alt="Matcha">
+  &nbsp;
+  <img src="docs/screenshots/cute-periwinkle.png" width="130" alt="Periwinkle">
+  &nbsp;
+  <img src="docs/screenshots/cute-espresso.png" width="130" alt="Espresso">
 </p>
+<p align="center"><em>Peony &nbsp;·&nbsp; Butter &nbsp;·&nbsp; Matcha &nbsp;·&nbsp; Periwinkle &nbsp;·&nbsp; Espresso</em></p>
 
-Cute Mode toggles a parallel aesthetic: pastel palette, sticker-style iconography, rounded pill shapes, and micro-copy rewrites ("use my buttons ♡" instead of "Phone Buttons → Mac"). It shares the same component structure — only tokens, icons, and copy change. The exercise was in understanding how far a design system can flex before it needs separate components.
+*Dial styles:*
 
 <p align="center">
-  <img src="docs/screenshots/settings-themes.png" width="220" alt="Theme picker in Settings">
+  <img src="docs/screenshots/cute-dial-ring.png" width="170" alt="Ring dial">
+  &nbsp;
+  <img src="docs/screenshots/cute-dial-flower.png" width="170" alt="Flower dial">
+  &nbsp;
+  <img src="docs/screenshots/cute-dial-jar.png" width="170" alt="Jar dial">
 </p>
+<p align="center"><em>Ring &nbsp;·&nbsp; Flower &nbsp;·&nbsp; Jar</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/cute-settings.png" width="170" alt="Cute Mode settings panel">
+  &nbsp;
+  <img src="docs/screenshots/settings-themes.png" width="170" alt="Theme picker">
+</p>
+
+The design exercise was understanding how far a single component tree can flex — Cute Mode shares all the same SwiftUI views; only design tokens, asset keys, and copy strings change.
 
 ## How it's built
 
