@@ -28,6 +28,8 @@ final class AppState: ObservableObject {
     private let handler = CommandHandler()
     private let server = MacTransportServer()
     private var pendingPairingToken: String?
+    // Kept in memory only — every restart requires re-pairing.
+    // Intentional: no persistent state, no stale credentials, no Keychain permission prompt.
     private var sessionToken: String?
     private var authenticatedPeer: MCPeerID?
 
@@ -75,7 +77,7 @@ final class AppState: ObservableObject {
                     }
                     Task { @MainActor [weak self] in
                         guard let self else { return }
-                        try? await Task.sleep(nanoseconds: 300_000_000)
+                        try? await Task.sleep(nanoseconds: 300_000_000) // 300 ms — avoids tight restart loop on flapping connections
                         guard self.server.connectedPeers.isEmpty else { return }
                         self.server.stop()
                         self.server.start()
