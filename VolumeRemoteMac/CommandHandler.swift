@@ -72,17 +72,23 @@ enum CommandError: Error, LocalizedError {
     }
 }
 
+private extension AudioObjectPropertyAddress {
+    static func output(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+    }
+}
+
 struct CommandHandler {
 
     func getVolumeState() async throws -> VolumeState {
         let deviceID = try defaultOutputDeviceID()
 
         var volumeScalar: Float32 = 0
-        var volumeAddress = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyVolumeScalar,
-            mScope: kAudioDevicePropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var volumeAddress = AudioObjectPropertyAddress.output(kAudioDevicePropertyVolumeScalar)
         var size = UInt32(MemoryLayout<Float32>.size)
         let volStatus = AudioObjectGetPropertyData(deviceID, &volumeAddress, 0, nil, &size, &volumeScalar)
         if volStatus != noErr {
@@ -90,11 +96,7 @@ struct CommandHandler {
         }
 
         var muteValue: UInt32 = 0
-        var muteAddress = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyMute,
-            mScope: kAudioDevicePropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var muteAddress = AudioObjectPropertyAddress.output(kAudioDevicePropertyMute)
         var muteSize = UInt32(MemoryLayout<UInt32>.size)
         let muteStatus = AudioObjectGetPropertyData(deviceID, &muteAddress, 0, nil, &muteSize, &muteValue)
         let muted = muteStatus == noErr ? muteValue != 0 : false
@@ -108,11 +110,7 @@ struct CommandHandler {
         let scalar = Float32(clamped) / 100.0
         let deviceID = try defaultOutputDeviceID()
 
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyVolumeScalar,
-            mScope: kAudioDevicePropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var address = AudioObjectPropertyAddress.output(kAudioDevicePropertyVolumeScalar)
         var v = scalar
         let status = AudioObjectSetPropertyData(deviceID, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &v)
         if status != noErr {
@@ -129,11 +127,7 @@ struct CommandHandler {
     func toggleMute() async throws -> VolumeState {
         let deviceID = try defaultOutputDeviceID()
 
-        var muteAddress = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyMute,
-            mScope: kAudioDevicePropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var muteAddress = AudioObjectPropertyAddress.output(kAudioDevicePropertyMute)
         var currentMute: UInt32 = 0
         var size = UInt32(MemoryLayout<UInt32>.size)
         let getStatus = AudioObjectGetPropertyData(deviceID, &muteAddress, 0, nil, &size, &currentMute)
@@ -254,6 +248,8 @@ struct CommandHandler {
         return VolumeState(volume: vol, muted: muted, isPlaying: playing)
     }
 
+    // value is always a clamped Int — no user-controlled string reaches osascript.
+    // If that invariant ever changes, interpolation must be sanitised to prevent injection.
     private func setVolumeOsascript(_ value: Int) async throws -> VolumeState {
         _ = try await runOsascript("set volume output volume \(value)")
         return try await volumeStateOsascript()
