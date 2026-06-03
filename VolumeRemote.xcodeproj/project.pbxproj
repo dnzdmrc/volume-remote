@@ -13,16 +13,14 @@
 		AA0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = AA0041 /* VolumeRemoteTransport */; };
 		AA0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0020 /* Assets.xcassets */; };
 		BB0030 /* VolumeRemoteiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0010 /* VolumeRemoteiOSApp.swift */; };
-		BB0031 /* RemoteControlling.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011 /* RemoteControlling.swift */; };
 		BB0032 /* RemoteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0012 /* RemoteController.swift */; };
-		BB0033 /* RemoteViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0013 /* RemoteViewModel.swift */; };
 		BB0034 /* VolumeRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0014 /* VolumeRing.swift */; };
 		BB0035 /* HoldButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0015 /* HoldButton.swift */; };
 		BB0036 /* MediaControlRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0016 /* MediaControlRow.swift */; };
 		BB0037 /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0017 /* RemoteView.swift */; };
-		BB0038 /* VolumeCommandQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0021 /* VolumeCommandQueue.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
 		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
+		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
 		BB0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0020 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -34,9 +32,7 @@
 		AA0020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA0090 /* VolumeRemoteMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB0010 /* VolumeRemoteiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRemoteiOSApp.swift; sourceTree = "<group>"; };
-		BB0011 /* RemoteControlling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteControlling.swift; sourceTree = "<group>"; };
 		BB0012 /* RemoteController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteController.swift; sourceTree = "<group>"; };
-		BB0013 /* RemoteViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteViewModel.swift; sourceTree = "<group>"; };
 		BB0014 /* VolumeRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRing.swift; sourceTree = "<group>"; };
 		BB0015 /* HoldButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldButton.swift; sourceTree = "<group>"; };
 		BB0016 /* MediaControlRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControlRow.swift; sourceTree = "<group>"; };
@@ -44,7 +40,6 @@
 		BB0018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BB0019 /* VolumeRemoteiOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolumeRemoteiOS.entitlements; sourceTree = "<group>"; };
 		BB0020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BB0021 /* VolumeCommandQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeCommandQueue.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -64,6 +59,7 @@
 			files = (
 				BB0050 /* VolumeRemoteShared in Frameworks */,
 				BB0051 /* VolumeRemoteTransport in Frameworks */,
+				BB0052 /* VolumeRemoteViewModel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -104,27 +100,16 @@
 			isa = PBXGroup;
 			children = (
 				BB0010 /* VolumeRemoteiOSApp.swift */,
-				BB0013 /* RemoteViewModel.swift */,
 				BB0014 /* VolumeRing.swift */,
 				BB0015 /* HoldButton.swift */,
 				BB0016 /* MediaControlRow.swift */,
 				BB0017 /* RemoteView.swift */,
-				BB0021 /* VolumeCommandQueue.swift */,
 				BB0018 /* Info.plist */,
 				BB0019 /* VolumeRemoteiOS.entitlements */,
 				BB0020 /* Assets.xcassets */,
-				ROOT0006 /* Protocol */,
 				ROOT0007 /* Transport */,
 			);
 			path = VolumeRemoteiOS;
-			sourceTree = "<group>";
-		};
-		ROOT0006 /* Protocol */ = {
-			isa = PBXGroup;
-			children = (
-				BB0011 /* RemoteControlling.swift */,
-			);
-			path = Protocol;
 			sourceTree = "<group>";
 		};
 		ROOT0007 /* Transport */ = {
@@ -175,6 +160,7 @@
 			packageProductDependencies = (
 				BB0040 /* VolumeRemoteShared */,
 				BB0041 /* VolumeRemoteTransport */,
+				BB0042 /* VolumeRemoteViewModel */,
 			);
 			productName = VolumeRemoteiOS;
 			productReference = BB0090 /* VolumeRemoteiOS.app */;
@@ -251,14 +237,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB0030 /* VolumeRemoteiOSApp.swift in Sources */,
-				BB0031 /* RemoteControlling.swift in Sources */,
 				BB0032 /* RemoteController.swift in Sources */,
-				BB0033 /* RemoteViewModel.swift in Sources */,
 				BB0034 /* VolumeRing.swift in Sources */,
 				BB0035 /* HoldButton.swift in Sources */,
 				BB0036 /* MediaControlRow.swift in Sources */,
 				BB0037 /* RemoteView.swift in Sources */,
-				BB0038 /* VolumeCommandQueue.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -464,6 +447,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = PKG0001 /* XCLocalSwiftPackageReference "VolumeRemoteShared" */;
 			productName = VolumeRemoteTransport;
+		};
+		BB0042 /* VolumeRemoteViewModel */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = PKG0001 /* XCLocalSwiftPackageReference "VolumeRemoteShared" */;
+			productName = VolumeRemoteViewModel;
 		};
 /* End XCSwiftPackageProductDependency section */
 

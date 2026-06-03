@@ -1,6 +1,7 @@
 import SwiftUI
 import MultipeerConnectivity
 import VolumeRemoteShared
+import VolumeRemoteViewModel
 
 @main
 struct VolumeRemoteiOSApp: App {

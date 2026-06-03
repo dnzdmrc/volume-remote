@@ -1,8 +1,3 @@
-import VolumeRemoteShared
-
-/// Serialises hold-loop volume commands so at most one volumeSet round-trip
-/// is in-flight at a time; rapid enqueues coalesce to the latest value,
-/// preventing out-of-order writes from racing concurrent tasks.
 actor VolumeCommandQueue {
     private var pending: Int?
     private var flushing = false

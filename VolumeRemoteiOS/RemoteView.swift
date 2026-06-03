@@ -1,4 +1,5 @@
 import SwiftUI
+import VolumeRemoteViewModel
 
 struct RemoteView: View {
     @ObservedObject var vm: RemoteViewModel

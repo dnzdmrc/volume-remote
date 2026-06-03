@@ -10,6 +10,7 @@ let package = Package(
     products: [
         .library(name: "VolumeRemoteShared", targets: ["VolumeRemoteShared"]),
         .library(name: "VolumeRemoteTransport", targets: ["VolumeRemoteTransport"]),
+        .library(name: "VolumeRemoteViewModel", targets: ["VolumeRemoteViewModel"]),
     ],
     targets: [
         .target(name: "VolumeRemoteShared", path: "Sources/VolumeRemoteShared"),
@@ -18,10 +19,20 @@ let package = Package(
             dependencies: ["VolumeRemoteShared"],
             path: "Sources/VolumeRemoteTransport"
         ),
+        .target(
+            name: "VolumeRemoteViewModel",
+            dependencies: ["VolumeRemoteShared", "VolumeRemoteTransport"],
+            path: "Sources/VolumeRemoteViewModel"
+        ),
         .testTarget(
             name: "VolumeRemoteSharedTests",
             dependencies: ["VolumeRemoteShared"],
             path: "Tests/VolumeRemoteSharedTests"
+        ),
+        .testTarget(
+            name: "VolumeRemoteViewModelTests",
+            dependencies: ["VolumeRemoteViewModel"],
+            path: "Tests/VolumeRemoteViewModelTests"
         ),
     ]
 )

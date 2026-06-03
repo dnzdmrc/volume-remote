@@ -1,22 +1,21 @@
-import SwiftUI
 import Combine
 import VolumeRemoteShared
 
 @MainActor
-final class RemoteViewModel: ObservableObject {
-    @Published var volume: Int
-    @Published var muted: Bool
-    @Published var isPlaying: Bool
-    @Published var connectionOK: Bool = false
-    @Published var lastError: String?
+public final class RemoteViewModel: ObservableObject {
+    @Published public var volume: Int
+    @Published public var muted: Bool
+    @Published public var isPlaying: Bool
+    @Published public var connectionOK: Bool = false
+    @Published public var lastError: String?
 
-    var onReconnect: (() -> Void)?
+    public var onReconnect: (() -> Void)?
 
     private var holdTask: Task<Void, Never>?
     private let cmdQueue = VolumeCommandQueue()
     private let remote: any RemoteControlling
 
-    init(remote: any RemoteControlling) {
+    public init(remote: any RemoteControlling) {
         self.remote = remote
         volume = 50
         muted = false
@@ -35,17 +34,17 @@ final class RemoteViewModel: ObservableObject {
         isPlaying = state.isPlaying
     }
 
-    func volumeUp() {
+    public func volumeUp() {
         volume = min(100, volume + 2)
         Task { if let s = try? await remote.volumeAdjust(delta: 2) { applyState(s) } }
     }
 
-    func volumeDown() {
+    public func volumeDown() {
         volume = max(0, volume - 2)
         Task { if let s = try? await remote.volumeAdjust(delta: -2) { applyState(s) } }
     }
 
-    func toggleMute() {
+    public func toggleMute() {
         Task { if let s = try? await remote.volumeToggleMute() { applyState(s) } }
     }
 
@@ -57,7 +56,7 @@ final class RemoteViewModel: ObservableObject {
     // (e.g. the user also touched the Mac keyboard during the hold), we snap the
     // ring to ground truth before the fast loop continues. This keeps the ring
     // accurate without coupling every animation frame to a round-trip.
-    func beginHoldVolume(up: Bool) {
+    public func beginHoldVolume(up: Bool) {
         holdTask?.cancel()
         holdTask = Task {
             async let macBase: VolumeState? = try? await remote.volumeGet()
@@ -83,14 +82,14 @@ final class RemoteViewModel: ObservableObject {
         }
     }
 
-    func endHoldVolume() {
+    public func endHoldVolume() {
         holdTask?.cancel()
         holdTask = nil
         let final = volume
         Task { if let s = try? await remote.volumeSet(final) { applyState(s) } }
     }
 
-    func mediaTogglePlayPause() {
+    public func mediaTogglePlayPause() {
         let previous = isPlaying
         isPlaying.toggle()
         Task {
@@ -99,7 +98,7 @@ final class RemoteViewModel: ObservableObject {
         }
     }
 
-    func mediaPlay() {
+    public func mediaPlay() {
         let previous = isPlaying
         isPlaying = true
         Task {
@@ -108,7 +107,7 @@ final class RemoteViewModel: ObservableObject {
         }
     }
 
-    func mediaPause() {
+    public func mediaPause() {
         let previous = isPlaying
         isPlaying = false
         Task {
