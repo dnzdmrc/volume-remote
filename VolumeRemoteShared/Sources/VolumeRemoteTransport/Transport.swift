@@ -181,7 +181,8 @@ public final class iOSTransportClient: NSObject {
 
 extension iOSTransportClient: MCSessionDelegate {
     public func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             switch state {
             case .connected:
                 self.connectedPeer = peerID
@@ -201,7 +202,7 @@ extension iOSTransportClient: MCSessionDelegate {
 
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
         guard let envelope = try? _decode(data) else { return }
-        DispatchQueue.main.async { self.onResponse?(envelope) }
+        DispatchQueue.main.async { [weak self] in self?.onResponse?(envelope) }
     }
 
     public func session(_ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID) {}
@@ -212,7 +213,8 @@ extension iOSTransportClient: MCSessionDelegate {
 extension iOSTransportClient: MCNearbyServiceBrowserDelegate {
     public func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
         guard info?["v"] == "1" else { return }
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             if !self.discoveredPeers.contains(peerID) {
                 self.discoveredPeers.append(peerID)
             }
@@ -221,7 +223,8 @@ extension iOSTransportClient: MCNearbyServiceBrowserDelegate {
     }
 
     public func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             self.discoveredPeers.removeAll { $0 == peerID }
             self.onPeerLost?(peerID)
         }
