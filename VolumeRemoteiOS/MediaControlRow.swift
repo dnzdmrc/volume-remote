@@ -1,4 +1,5 @@
 import SwiftUI
+import VolumeRemoteViewModel
 
 struct MediaControlRow: View {
     @ObservedObject var vm: RemoteViewModel

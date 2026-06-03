@@ -233,19 +233,9 @@ struct CommandHandler {
 
     private func volumeStateOsascript() async throws -> VolumeState {
         let output = try await runOsascript("get volume settings")
-        var vol = 50
-        var muted = false
-        for part in output.components(separatedBy: ",") {
-            let kv = part.trimmingCharacters(in: .whitespaces).components(separatedBy: ":")
-            if kv.count == 2 {
-                let key = kv[0].trimmingCharacters(in: .whitespaces)
-                let val = kv[1].trimmingCharacters(in: .whitespaces)
-                if key == "output volume", let n = Int(val) { vol = n }
-                if key == "output muted" { muted = val == "true" }
-            }
-        }
+        let parsed = AppleScriptVolumeParser().parse(output)
         let playing = await MRMediaRemoteBridge.isPlaying()
-        return VolumeState(volume: vol, muted: muted, isPlaying: playing)
+        return VolumeState(volume: parsed?.volume ?? 50, muted: parsed?.muted ?? false, isPlaying: playing)
     }
 
     // value is always a clamped Int — no user-controlled string reaches osascript.

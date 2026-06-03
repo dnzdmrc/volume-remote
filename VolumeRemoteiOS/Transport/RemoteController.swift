@@ -1,6 +1,7 @@
 import Foundation
 import VolumeRemoteShared
 import VolumeRemoteTransport
+import VolumeRemoteViewModel
 
 @MainActor
 final class RemoteController: NSObject, RemoteControlling {
