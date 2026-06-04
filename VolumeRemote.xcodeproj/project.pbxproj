@@ -25,6 +25,8 @@
 		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
 		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
 		BB0038 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0021 /* DesignTokens.swift */; };
+		BB0039 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0022 /* AppTheme.swift */; };
+		BB003A /* MockRemoteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0023 /* MockRemoteController.swift */; };
 		BB0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0020 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -48,6 +50,8 @@
 		BB0019 /* VolumeRemoteiOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolumeRemoteiOS.entitlements; sourceTree = "<group>"; };
 		BB0020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BB0021 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
+		BB0022 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		BB0023 /* MockRemoteController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockRemoteController.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -119,6 +123,8 @@
 				BB0019 /* VolumeRemoteiOS.entitlements */,
 				BB0020 /* Assets.xcassets */,
 				BB0021 /* DesignTokens.swift */,
+				BB0022 /* AppTheme.swift */,
+				BB0110 /* Mock */,
 				ROOT0007 /* Transport */,
 			);
 			path = VolumeRemoteiOS;
@@ -130,6 +136,14 @@
 				BB0012 /* RemoteController.swift */,
 			);
 			path = Transport;
+			sourceTree = "<group>";
+		};
+		BB0110 /* Mock */ = {
+			isa = PBXGroup;
+			children = (
+				BB0023 /* MockRemoteController.swift */,
+			);
+			path = Mock;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -258,6 +272,8 @@
 				BB0036 /* MediaControlRow.swift in Sources */,
 				BB0037 /* RemoteView.swift in Sources */,
 				BB0038 /* DesignTokens.swift in Sources */,
+				BB0039 /* AppTheme.swift in Sources */,
+				BB003A /* MockRemoteController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
