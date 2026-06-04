@@ -43,7 +43,7 @@ final class AppState: ObservableObject {
                 NSApplication.shared.activate(ignoringOtherApps: true)
                 let alert = NSAlert()
                 alert.messageText = "Allow \"\(peer.displayName)\" to control this Mac's volume?"
-                alert.informativeText = "The device will be able to adjust volume and control media playback."
+                alert.informativeText = "The device will be able to adjust volume, control media playback, send keyboard shortcuts, and activate or quit apps on this Mac."
                 alert.addButton(withTitle: "Allow")
                 alert.addButton(withTitle: "Deny")
                 let accepted = alert.runModal() == .alertFirstButtonReturn

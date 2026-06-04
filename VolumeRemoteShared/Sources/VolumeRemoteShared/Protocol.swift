@@ -1,7 +1,7 @@
 import Foundation
 
 public struct RemoteEnvelope: Codable, Sendable {
-    public static let currentVersion = 1
+    public static let currentVersion = 3
 
     public let id: UUID
     public let payload: Payload
@@ -9,7 +9,7 @@ public struct RemoteEnvelope: Codable, Sendable {
     public let sessionToken: String?
     public let protocolVersion: Int
 
-    public init(id: UUID = UUID(), payload: Payload, sessionToken: String? = nil, protocolVersion: Int = currentVersion) {
+    public init(id: UUID = UUID(), payload: Payload, sessionToken: String? = nil, protocolVersion: Int = 1) {
         self.id = id
         self.payload = payload
         self.sessionToken = sessionToken
@@ -36,6 +36,7 @@ public struct RemoteEnvelope: Codable, Sendable {
         /// Mac→iOS: delivers the session token immediately after accepting a pairing request.
         case paired(sessionToken: String)
         case diagnosticsReport(MacDiagnosticsReport)
+        case runningApps([RunningApp])
     }
 }
 
@@ -49,12 +50,17 @@ public enum RemoteCommand: Codable, Sendable {
     case mediaTogglePlayPause
     case ping
     case diagnosticsGet
+    case keyCode(code: Int, modifiers: Int)
+    case runningAppsGet
+    case appActivate(bundleID: String)
+    case appQuit(bundleID: String)
 
     /// Minimum protocol version a peer must support to handle this command.
     /// Senders use this to stamp the envelope; receivers reject envelopes above their currentVersion.
     public var requiredProtocolVersion: Int {
         switch self {
         case .diagnosticsGet: return 2
+        case .keyCode, .runningAppsGet, .appActivate, .appQuit: return 3
         default: return 1
         }
     }
@@ -140,5 +146,19 @@ public struct MacDiagnosticsReport: Codable, Sendable {
 
     public enum ThermalState: String, Codable, Sendable {
         case nominal, fair, serious, critical
+    }
+}
+
+public struct RunningApp: Codable, Sendable, Identifiable {
+    public let bundleID: String
+    public let name: String
+    public let isActive: Bool
+
+    public var id: String { bundleID }
+
+    public init(bundleID: String, name: String, isActive: Bool) {
+        self.bundleID = bundleID
+        self.name = name
+        self.isActive = isActive
     }
 }

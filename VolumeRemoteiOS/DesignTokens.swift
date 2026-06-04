@@ -27,3 +27,13 @@ enum DesignTokens {
     static let ringFill         = Color(red: 0.81, green: 0.89, blue: 1.0)
     static let ringMuted        = Color.red.opacity(0.25)
 }
+
+enum Timings {
+    static let transientBannerNs: UInt64 = 4_000_000_000
+    static let postQuitReloadNs: UInt64  = 300_000_000
+    static let holdRampInitialNs: UInt64 = 320_000_000
+    static let holdRampStepNs: UInt64    = 55_000_000
+    static let nsPerSec: UInt64          = 1_000_000_000
+    static let appHintNs: UInt64         = 1_500_000_000
+    static let statusResetNs: UInt64     = 800_000_000
+}

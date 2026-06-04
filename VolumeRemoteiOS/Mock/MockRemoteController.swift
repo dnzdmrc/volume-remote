@@ -44,4 +44,19 @@ final class MockRemoteController: RemoteControlling {
             macCollectedAt: Date()
         )
     }
+
+    func keyCode(_ code: Int, modifiers: Int) async throws {}
+
+    func runningAppsGet() async throws -> [RunningApp] {
+        return [
+            RunningApp(bundleID: "com.apple.Safari",     name: "Safari",   isActive: true),
+            RunningApp(bundleID: "com.apple.finder",     name: "Finder",   isActive: false),
+            RunningApp(bundleID: "com.microsoft.VSCode", name: "VS Code",  isActive: false),
+            RunningApp(bundleID: "com.apple.Mail",       name: "Mail",     isActive: false),
+            RunningApp(bundleID: "com.apple.Notes",      name: "Notes",    isActive: false),
+        ]
+    }
+
+    func appActivate(bundleID: String) async throws {}
+    func appQuit(bundleID: String) async throws {}
 }
