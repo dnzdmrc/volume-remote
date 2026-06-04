@@ -35,6 +35,7 @@ public struct RemoteEnvelope: Codable, Sendable {
         case error(RemoteError)
         /// Mac→iOS: delivers the session token immediately after accepting a pairing request.
         case paired(sessionToken: String)
+        case diagnosticsReport(MacDiagnosticsReport)
     }
 }
 
@@ -47,6 +48,16 @@ public enum RemoteCommand: Codable, Sendable {
     case mediaPause
     case mediaTogglePlayPause
     case ping
+    case diagnosticsGet
+
+    /// Minimum protocol version a peer must support to handle this command.
+    /// Senders use this to stamp the envelope; receivers reject envelopes above their currentVersion.
+    public var requiredProtocolVersion: Int {
+        switch self {
+        case .diagnosticsGet: return 2
+        default: return 1
+        }
+    }
 }
 
 public struct VolumeState: Codable, Sendable {
@@ -85,5 +96,49 @@ public struct RemoteError: Codable, Sendable {
     public init(commandId: UUID? = nil, message: String) {
         self.commandId = commandId
         self.message = message
+    }
+}
+
+public struct MacDiagnosticsReport: Codable, Sendable {
+    public let macModel: String
+    public let macSystemVersion: String
+    public let macAppMemoryMB: UInt64
+    public let macAppCPUPercent: Double
+    public let macPhysicalMemoryMB: UInt64
+    public let macThermalState: ThermalState
+    public let macProcessorCount: Int
+    public let macUptimeSeconds: Double
+    public let macAppUptimeSeconds: Double
+    public let macConnectedPeerCount: Int
+    public let macCollectedAt: Date
+
+    public init(
+        macModel: String,
+        macSystemVersion: String,
+        macAppMemoryMB: UInt64,
+        macAppCPUPercent: Double,
+        macPhysicalMemoryMB: UInt64,
+        macThermalState: ThermalState,
+        macProcessorCount: Int,
+        macUptimeSeconds: Double,
+        macAppUptimeSeconds: Double,
+        macConnectedPeerCount: Int,
+        macCollectedAt: Date
+    ) {
+        self.macModel = macModel
+        self.macSystemVersion = macSystemVersion
+        self.macAppMemoryMB = macAppMemoryMB
+        self.macAppCPUPercent = macAppCPUPercent
+        self.macPhysicalMemoryMB = macPhysicalMemoryMB
+        self.macThermalState = macThermalState
+        self.macProcessorCount = macProcessorCount
+        self.macUptimeSeconds = macUptimeSeconds
+        self.macAppUptimeSeconds = macAppUptimeSeconds
+        self.macConnectedPeerCount = macConnectedPeerCount
+        self.macCollectedAt = macCollectedAt
+    }
+
+    public enum ThermalState: String, Codable, Sendable {
+        case nominal, fair, serious, critical
     }
 }

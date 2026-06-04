@@ -124,7 +124,7 @@ final class AppState: ObservableObject {
             return
         }
         guard case .command(let cmd) = envelope.payload else { return }
-        let responsePayload = await dispatcher.dispatch(cmd, commandId: envelope.id)
+        let responsePayload = await dispatcher.dispatch(cmd, commandId: envelope.id, connectedPeerCount: server.connectedPeers.count)
         if case .volumeState(let state) = responsePayload { volumeState = state }
         do {
             try server.send(RemoteEnvelope(id: envelope.id, payload: responsePayload), to: peer)

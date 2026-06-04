@@ -28,4 +28,20 @@ final class MockRemoteController: RemoteControlling {
     func mediaPause() async throws {}
     func mediaTogglePlayPause() async throws {}
     func ping() async throws {}
+
+    func diagnosticsGet() async throws -> MacDiagnosticsReport {
+        MacDiagnosticsReport(
+            macModel: "MockMac",
+            macSystemVersion: "14.0",
+            macAppMemoryMB: 42,
+            macAppCPUPercent: 0.5,
+            macPhysicalMemoryMB: 8192,
+            macThermalState: .nominal,
+            macProcessorCount: 8,
+            macUptimeSeconds: 3600,
+            macAppUptimeSeconds: 120,
+            macConnectedPeerCount: 1,
+            macCollectedAt: Date()
+        )
+    }
 }

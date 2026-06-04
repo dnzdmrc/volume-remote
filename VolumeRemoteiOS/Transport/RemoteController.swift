@@ -50,7 +50,7 @@ final class RemoteController: NSObject, RemoteControlling {
 
     private func sendAndWait(command: RemoteCommand, reliable: Bool = true, timeoutSec: Double = 8) async throws -> RemoteEnvelope {
         guard let sessionToken else { throw RemoteControllerError.notPaired }
-        let envelope = RemoteEnvelope(payload: .command(command), sessionToken: sessionToken)
+        let envelope = RemoteEnvelope(payload: .command(command), sessionToken: sessionToken, protocolVersion: command.requiredProtocolVersion)
         let id = envelope.id
         return try await withTaskCancellationHandler(operation: {
             try await withCheckedThrowingContinuation { continuation in
@@ -110,6 +110,12 @@ final class RemoteController: NSObject, RemoteControlling {
 
     func ping() async throws {
         _ = try await sendAndWait(command: .ping, timeoutSec: 3)
+    }
+
+    func diagnosticsGet() async throws -> MacDiagnosticsReport {
+        let reply = try await sendAndWait(command: .diagnosticsGet, timeoutSec: 6)
+        guard case .diagnosticsReport(let r) = reply.payload else { throw RemoteControllerError.unexpectedResponse }
+        return r
     }
 }
 

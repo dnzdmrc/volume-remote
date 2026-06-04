@@ -43,6 +43,17 @@ final class MockRemote: RemoteControlling {
     }
 
     func ping() async throws {}
+
+    func diagnosticsGet() async throws -> MacDiagnosticsReport {
+        MacDiagnosticsReport(
+            macModel: "TestMac", macSystemVersion: "14.0",
+            macAppMemoryMB: 0, macAppCPUPercent: 0,
+            macPhysicalMemoryMB: 8192, macThermalState: .nominal,
+            macProcessorCount: 1, macUptimeSeconds: 0,
+            macAppUptimeSeconds: 0, macConnectedPeerCount: 0,
+            macCollectedAt: Date()
+        )
+    }
 }
 
 // MARK: - Step 27: clamp tests
