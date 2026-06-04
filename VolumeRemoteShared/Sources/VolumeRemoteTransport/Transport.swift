@@ -82,7 +82,7 @@ extension MacTransportServer: MCSessionDelegate {
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
         do {
             let envelope = try _decode(data)
-            guard envelope.protocolVersion == RemoteEnvelope.currentVersion else {
+            guard envelope.protocolVersion <= RemoteEnvelope.currentVersion else {
                 let err = TransportError.versionMismatch(remote: envelope.protocolVersion, local: RemoteEnvelope.currentVersion)
                 onInvalidPacket?(data, err)
                 return
@@ -223,7 +223,7 @@ extension iOSTransportClient: MCSessionDelegate {
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
         do {
             let envelope = try _decode(data)
-            guard envelope.protocolVersion == RemoteEnvelope.currentVersion else {
+            guard envelope.protocolVersion <= RemoteEnvelope.currentVersion else {
                 let err = TransportError.versionMismatch(remote: envelope.protocolVersion, local: RemoteEnvelope.currentVersion)
                 DispatchQueue.main.async { [weak self] in self?.onInvalidPacket?(data, err) }
                 return

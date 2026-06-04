@@ -1,6 +1,9 @@
 import Foundation
 import CoreAudio
+import Darwin
 import VolumeRemoteShared
+
+private let appLaunchTime = Date()
 
 // MARK: - MRMediaRemote private framework bridge
 //
@@ -145,6 +148,55 @@ struct CommandHandler {
     func mediaPlay() throws { try mrSend(MRMediaRemoteBridge.commandPlay) }
     func mediaPause() throws { try mrSend(MRMediaRemoteBridge.commandPause) }
     func mediaTogglePlayPause() throws { try mrSend(MRMediaRemoteBridge.commandTogglePlayPause) }
+
+    func getDiagnosticsReport(connectedPeerCount: Int = 0) -> MacDiagnosticsReport {
+        let pi = ProcessInfo.processInfo
+        return MacDiagnosticsReport(
+            macModel: macModelIdentifier(),
+            macSystemVersion: pi.operatingSystemVersionString,
+            macAppMemoryMB: macResidentSetSizeMB(),
+            macAppCPUPercent: 0.0,
+            macPhysicalMemoryMB: pi.physicalMemory / 1024 / 1024,
+            macThermalState: mapThermalState(pi.thermalState),
+            macProcessorCount: pi.activeProcessorCount,
+            macUptimeSeconds: pi.systemUptime,
+            macAppUptimeSeconds: Date().timeIntervalSince(appLaunchTime),
+            macConnectedPeerCount: connectedPeerCount,
+            macCollectedAt: Date()
+        )
+    }
+
+    private func macModelIdentifier() -> String {
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        guard size > 0 else { return "Unknown" }
+        var model = [CChar](repeating: 0, count: size)
+        sysctlbyname("hw.model", &model, &size, nil, 0)
+        return String(cString: model)
+    }
+
+    private func macResidentSetSizeMB() -> UInt64 {
+        var info = mach_task_basic_info()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<mach_task_basic_info>.size / MemoryLayout<integer_t>.size
+        )
+        let kr = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+            }
+        }
+        return kr == KERN_SUCCESS ? UInt64(info.resident_size) / 1024 / 1024 : 0
+    }
+
+    private func mapThermalState(_ s: ProcessInfo.ThermalState) -> MacDiagnosticsReport.ThermalState {
+        switch s {
+        case .nominal:    return .nominal
+        case .fair:       return .fair
+        case .serious:    return .serious
+        case .critical:   return .critical
+        @unknown default: return .nominal
+        }
+    }
 
     private func defaultOutputDeviceID() throws -> AudioObjectID {
         var deviceID: AudioDeviceID = kAudioObjectUnknown

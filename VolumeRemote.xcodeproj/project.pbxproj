@@ -21,12 +21,13 @@
 		BB0035 /* ContinuousButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0015 /* ContinuousButton.swift */; };
 		BB0036 /* MediaControlRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0016 /* MediaControlRow.swift */; };
 		BB0037 /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0017 /* RemoteView.swift */; };
-		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
-		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
-		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
 		BB0038 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0021 /* DesignTokens.swift */; };
 		BB0039 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0022 /* AppTheme.swift */; };
 		BB003A /* MockRemoteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0023 /* MockRemoteController.swift */; };
+		BB003B /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0024 /* SettingsViewModel.swift */; };
+		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
+		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
+		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
 		BB0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0020 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -52,6 +53,7 @@
 		BB0021 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
 		BB0022 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		BB0023 /* MockRemoteController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockRemoteController.swift; sourceTree = "<group>"; };
+		BB0024 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -78,6 +80,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		BB0110 /* Mock */ = {
+			isa = PBXGroup;
+			children = (
+				BB0023 /* MockRemoteController.swift */,
+			);
+			path = Mock;
+			sourceTree = "<group>";
+		};
 		ROOT0001 = {
 			isa = PBXGroup;
 			children = (
@@ -124,6 +134,7 @@
 				BB0020 /* Assets.xcassets */,
 				BB0021 /* DesignTokens.swift */,
 				BB0022 /* AppTheme.swift */,
+				BB0024 /* SettingsViewModel.swift */,
 				BB0110 /* Mock */,
 				ROOT0007 /* Transport */,
 			);
@@ -136,14 +147,6 @@
 				BB0012 /* RemoteController.swift */,
 			);
 			path = Transport;
-			sourceTree = "<group>";
-		};
-		BB0110 /* Mock */ = {
-			isa = PBXGroup;
-			children = (
-				BB0023 /* MockRemoteController.swift */,
-			);
-			path = Mock;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -274,6 +277,7 @@
 				BB0038 /* DesignTokens.swift in Sources */,
 				BB0039 /* AppTheme.swift in Sources */,
 				BB003A /* MockRemoteController.swift in Sources */,
+				BB003B /* SettingsViewModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -335,6 +339,7 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteiOS/VolumeRemoteiOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 4X2K6CX3QD;
 				INFOPLIST_FILE = VolumeRemoteiOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -358,6 +363,7 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteiOS/VolumeRemoteiOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 4X2K6CX3QD;
 				INFOPLIST_FILE = VolumeRemoteiOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (

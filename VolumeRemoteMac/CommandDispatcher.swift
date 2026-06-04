@@ -9,7 +9,7 @@ final class CommandDispatcher {
         self.handler = handler
     }
 
-    func dispatch(_ cmd: RemoteCommand, commandId: UUID) async -> RemoteEnvelope.Payload {
+    func dispatch(_ cmd: RemoteCommand, commandId: UUID, connectedPeerCount: Int = 0) async -> RemoteEnvelope.Payload {
         do {
             switch cmd {
             case .volumeGet:
@@ -31,6 +31,8 @@ final class CommandDispatcher {
                 return .ack(CommandAck(commandId: commandId, success: true))
             case .ping:
                 return .ack(CommandAck(commandId: commandId, success: true))
+            case .diagnosticsGet:
+                return .diagnosticsReport(handler.getDiagnosticsReport(connectedPeerCount: connectedPeerCount))
             }
         } catch {
             return .error(RemoteError(commandId: commandId, message: error.localizedDescription))

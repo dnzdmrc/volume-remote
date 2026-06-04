@@ -11,4 +11,5 @@ public protocol RemoteControlling: AnyObject, Sendable {
     func mediaPause() async throws
     func mediaTogglePlayPause() async throws
     func ping() async throws
+    func diagnosticsGet() async throws -> MacDiagnosticsReport
 }
