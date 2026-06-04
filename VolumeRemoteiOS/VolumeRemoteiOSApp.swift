@@ -8,7 +8,7 @@ struct VolumeRemoteiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainTabView(remoteVM: appState.remoteVM)
+            MainTabView(remoteVM: appState.remoteVM, remote: appState.controller)
                 .environment(theme)
                 .preferredColorScheme(theme.colorScheme)
                 .onReceive(
@@ -28,6 +28,12 @@ struct VolumeRemoteiOSApp: App {
 struct MainTabView: View {
     @Environment(AppTheme.self) var ds
     @ObservedObject var remoteVM: RemoteViewModel
+    @StateObject private var settingsVM: SettingsViewModel
+
+    init(remoteVM: RemoteViewModel, remote: any RemoteControlling) {
+        self.remoteVM = remoteVM
+        _settingsVM = StateObject(wrappedValue: SettingsViewModel(remote: remote))
+    }
 
     var body: some View {
         TabView {
@@ -43,7 +49,7 @@ struct MainTabView: View {
                 .tabItem { Label("Deck", systemImage: "rectangle.grid.3x2") }
                 .tag(2)
 
-            Text("Coming soon")
+            SettingsView(vm: settingsVM, mirrorMode: Binding(get: { settingsVM.mirrorMode }, set: { settingsVM.mirrorMode = $0 }))
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(3)
         }
