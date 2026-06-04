@@ -58,10 +58,7 @@ final class iOSAppState: ObservableObject {
                 guard !Task.isCancelled else { return }
                 guard let self, self.controller.client.connectedPeer != nil else { continue }
                 if let state = try? await self.controller.volumeGet() {
-                    if self.remoteVM.volume != state.volume || self.remoteVM.muted != state.muted {
-                        self.remoteVM.volume = state.volume
-                        self.remoteVM.muted  = state.muted
-                    }
+                    self.remoteVM.applyIfChanged(state)
                 }
             }
         }
@@ -84,10 +81,7 @@ final class iOSAppState: ObservableObject {
             do {
                 try await self.controller.ping()
                 if let state = try? await self.controller.volumeGet() {
-                    if self.remoteVM.volume != state.volume || self.remoteVM.muted != state.muted {
-                        self.remoteVM.volume = state.volume
-                        self.remoteVM.muted  = state.muted
-                    }
+                    self.remoteVM.applyIfChanged(state)
                 }
             } catch {
                 self.remoteVM.connectionOK = false

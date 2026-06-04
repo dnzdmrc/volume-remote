@@ -1,9 +1,5 @@
 import SwiftUI
 
-private let ringSize: CGFloat = 232
-private let ringStroke: CGFloat = 18
-private let volumeNumberSize: CGFloat = 92
-
 struct VolumeRing: View {
     let volume: Int
     let muted: Bool
@@ -13,34 +9,40 @@ struct VolumeRing: View {
     }
 
     var body: some View {
-        ZStack {
-            Circle()
-                .stroke(Color.white.opacity(0.07), lineWidth: ringStroke)
-                .frame(width: ringSize, height: ringSize)
+        GeometryReader { proxy in
+            let size = min(proxy.size.width, proxy.size.height)
+            let stroke: CGFloat = size * (18.0 / 232.0)
+            let textSize: CGFloat = size * (92.0 / 232.0)
 
-            Circle()
-                .trim(from: 0, to: fraction)
-                .stroke(
-                    muted ? Color.red.opacity(0.25) : Color(red: 0.81, green: 0.89, blue: 1.0),
-                    style: StrokeStyle(lineWidth: ringStroke, lineCap: .round)
-                )
-                .frame(width: ringSize, height: ringSize)
-                .rotationEffect(.degrees(-90))
-                .animation(.easeInOut(duration: 0.2), value: fraction)
+            ZStack {
+                Circle()
+                    .stroke(DesignTokens.ringTrack, lineWidth: stroke)
 
-            if muted {
-                Text("—")
-                    .font(.system(size: volumeNumberSize, weight: .thin))
-                    .foregroundColor(.red)
-                    .monospacedDigit()
-            } else {
-                Text("\(volume)")
-                    .font(.system(size: volumeNumberSize, weight: .thin))
-                    .foregroundColor(.white)
-                    .monospacedDigit()
-                    .tracking(volumeNumberSize * -0.045)
+                Circle()
+                    .trim(from: 0, to: fraction)
+                    .stroke(
+                        muted ? DesignTokens.ringMuted : DesignTokens.ringFill,
+                        style: StrokeStyle(lineWidth: stroke, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeInOut(duration: 0.2), value: fraction)
+
+                if muted {
+                    Text("—")
+                        .font(.system(size: textSize, weight: .thin))
+                        .foregroundColor(.red)
+                        .monospacedDigit()
+                } else {
+                    Text("\(volume)")
+                        .font(.system(size: textSize, weight: .thin))
+                        .foregroundColor(.white)
+                        .monospacedDigit()
+                        .tracking(textSize * -0.045)
+                }
             }
+            .frame(width: size, height: size)
+            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
-        .frame(width: ringSize, height: ringSize)
+        .aspectRatio(1, contentMode: .fit)
     }
 }

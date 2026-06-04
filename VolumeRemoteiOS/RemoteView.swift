@@ -13,7 +13,7 @@ struct RemoteView: View {
                 Spacer(minLength: 20)
             }
         }
-        .background(Color(red: 0.03, green: 0.04, blue: 0.04))
+        .background(DesignTokens.appBackground)
         .alert("Error", isPresented: Binding(
             get: { vm.lastError != nil },
             set: { if !$0 { vm.lastError = nil } }
@@ -35,12 +35,12 @@ struct RemoteView: View {
                     Button(action: { vm.onReconnect?() }) {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(Color.white.opacity(0.32))
+                            .foregroundColor(DesignTokens.labelSecondary)
                     }
                     .buttonStyle(.plain)
                 }
                 Circle()
-                    .fill(vm.connectionOK ? Color(red: 0.42, green: 0.84, blue: 0.58) : Color(red: 1.0, green: 0.60, blue: 0.63))
+                    .fill(vm.connectionOK ? DesignTokens.connected : DesignTokens.disconnected)
                     .frame(width: 8, height: 8)
             }
         }
@@ -52,7 +52,7 @@ struct RemoteView: View {
         VStack(spacing: 16) {
             Text("VOLUME")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(Color.white.opacity(0.32))
+                .foregroundColor(DesignTokens.labelSecondary)
                 .kerning(1.1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
@@ -61,6 +61,7 @@ struct RemoteView: View {
                 volumeAdjustButton(up: false)
                 VStack(spacing: 12) {
                     VolumeRing(volume: vm.volume, muted: vm.muted)
+                        .frame(width: 232, height: 232)
                     muteButton
                 }
                 volumeAdjustButton(up: true)
@@ -69,7 +70,7 @@ struct RemoteView: View {
     }
 
     private func volumeAdjustButton(up: Bool) -> some View {
-        HoldButton(
+        ContinuousButton(
             onBegin: { vm.beginHoldVolume(up: up) },
             onEnd: { vm.endHoldVolume() }
         ) {
@@ -77,9 +78,9 @@ struct RemoteView: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundColor(.white)
                 .frame(width: 48, height: 48)
-                .background(Color.white.opacity(0.045))
+                .background(DesignTokens.buttonBackground)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.07), lineWidth: 0.5))
+                .overlay(Circle().stroke(DesignTokens.buttonStroke, lineWidth: 0.5))
         }
     }
 
@@ -87,12 +88,12 @@ struct RemoteView: View {
         Button(action: { vm.toggleMute() }) {
             ZStack {
                 Circle()
-                    .fill(vm.muted ? Color.red.opacity(0.18) : Color.white.opacity(0.045))
+                    .fill(vm.muted ? Color.red.opacity(0.18) : DesignTokens.buttonBackground)
                     .frame(width: 40, height: 40)
-                    .overlay(Circle().stroke(Color.white.opacity(0.07), lineWidth: 0.5))
+                    .overlay(Circle().stroke(DesignTokens.buttonStroke, lineWidth: 0.5))
                 Image(systemName: vm.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .font(.system(size: 16))
-                    .foregroundColor(vm.muted ? .red : Color.white.opacity(0.58))
+                    .foregroundColor(vm.muted ? .red : DesignTokens.iconDimmed)
             }
         }
         .buttonStyle(.plain)
@@ -102,7 +103,7 @@ struct RemoteView: View {
         VStack(spacing: 14) {
             Text("PLAYBACK")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(Color.white.opacity(0.32))
+                .foregroundColor(DesignTokens.labelSecondary)
                 .kerning(1.1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)

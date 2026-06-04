@@ -26,6 +26,7 @@ final class AppState: ObservableObject {
 
     private let handler = CommandHandler()
     private let server = MacTransportServer()
+    private let dispatcher: CommandDispatcher
     private var pendingPairingToken: String?
     // Kept in memory only — every restart requires re-pairing.
     // Intentional: no persistent state, no stale credentials, no Keychain permission prompt.
@@ -33,6 +34,8 @@ final class AppState: ObservableObject {
     private var authenticatedPeer: MCPeerID?
 
     init() {
+        dispatcher = CommandDispatcher(handler: handler)
+
         server.onPairingRequest = { [weak self] peer, respond in
             guard let self else { respond(false); return }
             Task { @MainActor [weak self] in
@@ -121,40 +124,8 @@ final class AppState: ObservableObject {
             return
         }
         guard case .command(let cmd) = envelope.payload else { return }
-        let responsePayload: RemoteEnvelope.Payload
-        do {
-            switch cmd {
-            case .volumeGet:
-                let state = try await handler.getVolumeState()
-                volumeState = state
-                responsePayload = .volumeState(state)
-            case .volumeSet(let value):
-                let state = try await handler.setVolume(value)
-                volumeState = state
-                responsePayload = .volumeState(state)
-            case .volumeAdjust(let delta):
-                let state = try await handler.adjustVolume(delta: delta)
-                volumeState = state
-                responsePayload = .volumeState(state)
-            case .volumeToggleMute:
-                let state = try await handler.toggleMute()
-                volumeState = state
-                responsePayload = .volumeState(state)
-            case .mediaPlay:
-                try handler.mediaPlay()
-                responsePayload = .ack(CommandAck(commandId: envelope.id, success: true))
-            case .mediaPause:
-                try handler.mediaPause()
-                responsePayload = .ack(CommandAck(commandId: envelope.id, success: true))
-            case .mediaTogglePlayPause:
-                try handler.mediaTogglePlayPause()
-                responsePayload = .ack(CommandAck(commandId: envelope.id, success: true))
-            case .ping:
-                responsePayload = .ack(CommandAck(commandId: envelope.id, success: true))
-            }
-        } catch {
-            responsePayload = .error(RemoteError(commandId: envelope.id, message: error.localizedDescription))
-        }
+        let responsePayload = await dispatcher.dispatch(cmd, commandId: envelope.id)
+        if case .volumeState(let state) = responsePayload { volumeState = state }
         do {
             try server.send(RemoteEnvelope(id: envelope.id, payload: responsePayload), to: peer)
         } catch {

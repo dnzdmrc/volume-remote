@@ -1,0 +1,39 @@
+import Foundation
+import VolumeRemoteShared
+
+@MainActor
+final class CommandDispatcher {
+    private let handler: CommandHandler
+
+    init(handler: CommandHandler) {
+        self.handler = handler
+    }
+
+    func dispatch(_ cmd: RemoteCommand, commandId: UUID) async -> RemoteEnvelope.Payload {
+        do {
+            switch cmd {
+            case .volumeGet:
+                return .volumeState(try await handler.getVolumeState())
+            case .volumeSet(let value):
+                return .volumeState(try await handler.setVolume(value))
+            case .volumeAdjust(let delta):
+                return .volumeState(try await handler.adjustVolume(delta: delta))
+            case .volumeToggleMute:
+                return .volumeState(try await handler.toggleMute())
+            case .mediaPlay:
+                try handler.mediaPlay()
+                return .ack(CommandAck(commandId: commandId, success: true))
+            case .mediaPause:
+                try handler.mediaPause()
+                return .ack(CommandAck(commandId: commandId, success: true))
+            case .mediaTogglePlayPause:
+                try handler.mediaTogglePlayPause()
+                return .ack(CommandAck(commandId: commandId, success: true))
+            case .ping:
+                return .ack(CommandAck(commandId: commandId, success: true))
+            }
+        } catch {
+            return .error(RemoteError(commandId: commandId, message: error.localizedDescription))
+        }
+    }
+}
