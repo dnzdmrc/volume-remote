@@ -34,6 +34,8 @@ public final class MacTransportServer: NSObject {
     public var onPairingRequest: ((MCPeerID, @escaping (Bool) -> Void) -> Void)?
     /// Called when the advertiser fails to start (e.g. Bluetooth off, permission denied).
     public var onStartError: ((Error) -> Void)?
+    /// Called when an incoming packet cannot be decoded; carries the raw data and decode error.
+    public var onDecodeError: ((Data, Error) -> Void)?
 
     public init(displayName: String = ProcessInfo.processInfo.hostName) {
         self.myPeer = MCPeerID(displayName: displayName)
@@ -77,8 +79,12 @@ extension MacTransportServer: MCSessionDelegate {
     }
 
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
-        guard let envelope = try? _decode(data) else { return }
-        onCommand?(envelope, peerID)
+        do {
+            let envelope = try _decode(data)
+            onCommand?(envelope, peerID)
+        } catch {
+            onDecodeError?(data, error)
+        }
     }
 
     public func session(_ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID) {}
@@ -139,6 +145,8 @@ public final class iOSTransportClient: NSObject {
     public var onPeerLost: ((MCPeerID) -> Void)?
     /// Called when the browser fails to start (e.g. Bluetooth off, permission denied).
     public var onStartError: ((Error) -> Void)?
+    /// Called when an incoming packet cannot be decoded; carries the raw data and decode error.
+    public var onDecodeError: ((Data, Error) -> Void)?
 
     public init(displayName: String = {
         #if canImport(UIKit)
@@ -207,8 +215,12 @@ extension iOSTransportClient: MCSessionDelegate {
     }
 
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
-        guard let envelope = try? _decode(data) else { return }
-        DispatchQueue.main.async { [weak self] in self?.onResponse?(envelope) }
+        do {
+            let envelope = try _decode(data)
+            DispatchQueue.main.async { [weak self] in self?.onResponse?(envelope) }
+        } catch {
+            DispatchQueue.main.async { [weak self] in self?.onDecodeError?(data, error) }
+        }
     }
 
     public func session(_ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID) {}
