@@ -13,6 +13,7 @@ final class iOSAppState: ObservableObject {
     private var isForegrounded: Bool = true
     private var phoneVolumeMonitor: PhoneVolumeMonitor?
     private var cancellables = Set<AnyCancellable>()
+    private let bgAudio = BGAudioKeepalive()
 
     init() {
         let ctrl = RemoteController()
@@ -34,6 +35,7 @@ final class iOSAppState: ObservableObject {
             guard let self else { return }
             if state == .notConnected {
                 self.phoneVolumeMonitor?.stop()
+                self.bgAudio.restoreSession()
                 self.remoteVM.connectionOK = false
                 self.controller.handleDisconnect()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
@@ -52,6 +54,7 @@ final class iOSAppState: ObservableObject {
             }
         }
 
+        bgAudio.start()
         ctrl.client.startBrowsing()
         startKeepaliveLoop()
         remoteVM.onReconnect = { [weak self] in self?.probeOrReconnect() }
@@ -73,6 +76,7 @@ final class iOSAppState: ObservableObject {
                     self.phoneVolumeMonitor?.start()
                 } else {
                     self.phoneVolumeMonitor?.stop()
+                    self.bgAudio.restoreSession()
                 }
             }
             .store(in: &cancellables)
@@ -104,6 +108,7 @@ final class iOSAppState: ObservableObject {
             probeOrReconnect()
         } else {
             phoneVolumeMonitor?.stop()
+            bgAudio.restoreSession()
         }
     }
 
