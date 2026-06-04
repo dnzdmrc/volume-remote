@@ -27,6 +27,7 @@
 		BB003B /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0024 /* SettingsViewModel.swift */; };
 		BB003C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0025 /* SettingsView.swift */; };
 		BB003D /* PhoneVolumeMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0026 /* PhoneVolumeMonitor.swift */; };
+		BB003E /* BGAudioKeepalive.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0027 /* BGAudioKeepalive.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
 		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
 		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
@@ -58,6 +59,7 @@
 		BB0024 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		BB0025 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		BB0026 /* PhoneVolumeMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneVolumeMonitor.swift; sourceTree = "<group>"; };
+		BB0027 /* BGAudioKeepalive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BGAudioKeepalive.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -141,6 +143,7 @@
 				BB0024 /* SettingsViewModel.swift */,
 				BB0025 /* SettingsView.swift */,
 				BB0026 /* PhoneVolumeMonitor.swift */,
+				BB0027 /* BGAudioKeepalive.swift */,
 				BB0110 /* Mock */,
 				ROOT0007 /* Transport */,
 			);
@@ -286,6 +289,7 @@
 				BB003B /* SettingsViewModel.swift in Sources */,
 				BB003C /* SettingsView.swift in Sources */,
 				BB003D /* PhoneVolumeMonitor.swift in Sources */,
+				BB003E /* BGAudioKeepalive.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
