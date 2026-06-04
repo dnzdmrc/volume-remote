@@ -1,7 +1,10 @@
 import Foundation
 import CoreAudio
 import Darwin
+import AppKit
 import VolumeRemoteShared
+
+private let kHIDTap = CGEventTapLocation(rawValue: 0)!
 
 private let appLaunchTime = Date()
 
@@ -63,6 +66,8 @@ enum CommandError: Error, LocalizedError {
     case coreAudioError(OSStatus)
     case noDefaultOutputDevice
     case mrMediaRemoteUnavailable
+    case cgEventFailed
+    case accessibilityDenied
     case unknown(String)
 
     var errorDescription: String? {
@@ -70,6 +75,8 @@ enum CommandError: Error, LocalizedError {
         case .coreAudioError(let status): return "CoreAudio error: \(status)"
         case .noDefaultOutputDevice: return "No default audio output device found."
         case .mrMediaRemoteUnavailable: return "MRMediaRemote private framework could not be loaded."
+        case .cgEventFailed: return "CGEvent creation failed."
+        case .accessibilityDenied: return "accessibilityDenied: Grant access in System Settings → Privacy & Security → Accessibility."
         case .unknown(let msg): return msg
         }
     }
@@ -164,6 +171,47 @@ struct CommandHandler {
             macConnectedPeerCount: connectedPeerCount,
             macCollectedAt: Date()
         )
+    }
+
+    func keyCode(_ code: Int, modifiers: Int) throws {
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        guard code >= 0, code <= 0xFFFF else { throw CommandError.unknown("keyCode \(code) out of CGKeyCode range") }
+        guard modifiers >= 0 else { throw CommandError.unknown("modifiers \(modifiers) must be non-negative") }
+        let flags = CGEventFlags(rawValue: UInt64(modifiers))
+        try postKey(keyCode: CGKeyCode(code), flags: flags)
+    }
+
+    func getRunningApps() -> [RunningApp] {
+        NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .compactMap { app -> RunningApp? in
+                guard let bid = app.bundleIdentifier,
+                      let name = app.localizedName else { return nil }
+                return RunningApp(bundleID: bid, name: name, isActive: app.isActive)
+            }
+    }
+
+    func appActivate(bundleID: String) {
+        NSWorkspace.shared.runningApplications
+            .first { $0.bundleIdentifier == bundleID }?
+            .activate()
+    }
+
+    func appQuit(bundleID: String) {
+        NSWorkspace.shared.runningApplications
+            .filter { $0.bundleIdentifier == bundleID }
+            .forEach { $0.terminate() }
+    }
+
+    private func postKey(keyCode: CGKeyCode, flags: CGEventFlags) throws {
+        guard let down = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
+              let up   = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) else {
+            throw CommandError.cgEventFailed
+        }
+        down.flags = flags
+        up.flags   = flags
+        down.post(tap: kHIDTap)
+        up.post(tap: kHIDTap)
     }
 
     private func macModelIdentifier() -> String {

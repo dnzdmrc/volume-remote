@@ -117,6 +117,24 @@ final class RemoteController: NSObject, RemoteControlling {
         guard case .diagnosticsReport(let r) = reply.payload else { throw RemoteControllerError.unexpectedResponse }
         return r
     }
+
+    func keyCode(_ code: Int, modifiers: Int) async throws {
+        _ = try await sendAndWait(command: .keyCode(code: code, modifiers: modifiers))
+    }
+
+    func runningAppsGet() async throws -> [RunningApp] {
+        let reply = try await sendAndWait(command: .runningAppsGet)
+        guard case .runningApps(let apps) = reply.payload else { throw RemoteControllerError.unexpectedResponse }
+        return apps
+    }
+
+    func appActivate(bundleID: String) async throws {
+        _ = try await sendAndWait(command: .appActivate(bundleID: bundleID))
+    }
+
+    func appQuit(bundleID: String) async throws {
+        _ = try await sendAndWait(command: .appQuit(bundleID: bundleID))
+    }
 }
 
 enum RemoteControllerError: Error {

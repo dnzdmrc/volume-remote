@@ -33,6 +33,17 @@ final class CommandDispatcher {
                 return .ack(CommandAck(commandId: commandId, success: true))
             case .diagnosticsGet:
                 return .diagnosticsReport(handler.getDiagnosticsReport(connectedPeerCount: connectedPeerCount))
+            case .keyCode(let code, let modifiers):
+                try handler.keyCode(code, modifiers: modifiers)
+                return .ack(CommandAck(commandId: commandId, success: true))
+            case .runningAppsGet:
+                return .runningApps(handler.getRunningApps())
+            case .appActivate(let bundleID):
+                handler.appActivate(bundleID: bundleID)
+                return .ack(CommandAck(commandId: commandId, success: true))
+            case .appQuit(let bundleID):
+                handler.appQuit(bundleID: bundleID)
+                return .ack(CommandAck(commandId: commandId, success: true))
             }
         } catch {
             return .error(RemoteError(commandId: commandId, message: error.localizedDescription))
