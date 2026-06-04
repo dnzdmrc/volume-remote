@@ -1,15 +1,31 @@
 import Foundation
 
 public struct RemoteEnvelope: Codable, Sendable {
+    public static let currentVersion = 1
+
     public let id: UUID
     public let payload: Payload
     /// iOS→Mac auth token. Set after pairing handshake; Mac rejects commands with wrong/nil token.
     public let sessionToken: String?
+    public let protocolVersion: Int
 
-    public init(id: UUID = UUID(), payload: Payload, sessionToken: String? = nil) {
+    public init(id: UUID = UUID(), payload: Payload, sessionToken: String? = nil, protocolVersion: Int = currentVersion) {
         self.id = id
         self.payload = payload
         self.sessionToken = sessionToken
+        self.protocolVersion = protocolVersion
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, payload, sessionToken, protocolVersion
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        payload = try c.decode(Payload.self, forKey: .payload)
+        sessionToken = try c.decodeIfPresent(String.self, forKey: .sessionToken)
+        protocolVersion = try c.decodeIfPresent(Int.self, forKey: .protocolVersion) ?? 1
     }
 
     public enum Payload: Codable, Sendable {
