@@ -6,14 +6,14 @@ struct MediaControlRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            MediaButton(symbol: "backward.end.fill", size: 22, isAccent: false) {
+            MediaButton(symbol: "pause.fill", size: 22, isAccent: false) {
                 vm.mediaPause()
             }
             MediaButton(symbol: vm.isPlaying ? "pause.fill" : "play.fill", size: 28, isAccent: true) {
                 vm.mediaTogglePlayPause()
             }
             .frame(width: 64, height: 64)
-            MediaButton(symbol: "forward.end.fill", size: 22, isAccent: false) {
+            MediaButton(symbol: "play.fill", size: 22, isAccent: false) {
                 vm.mediaPlay()
             }
         }
