@@ -104,6 +104,36 @@ On the Mac, volume goes through CoreAudio HAL — `AudioObjectSetPropertyData` o
 
 Hold buttons ramp volume continuously by firing `volumeAdjust(delta:)` on a timer — the delta is applied server-side from current state each tick, so rapid commands don't drift if a packet is delayed. An actor-backed command queue serialises concurrent sends.
 
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│  iPhone (VolumeRemoteiOS)          Mac (VolumeRemoteMac)                │
+│                                                                          │
+│  RemoteViewModel ──► iOSTransportClient ◄──AWDL──► MacTransportServer  │
+│        │                                                   │            │
+│        │ optimistic UI update              CommandDispatcher            │
+│        │                                        │                       │
+│        │                               ┌────────┴────────┐             │
+│        │                          CoreAudio HAL    MRMediaRemote        │
+│        │                          (volume/mute)  (play/pause/skip)      │
+│        │                                                                 │
+│        └─◄── ack envelope (corrects optimistic state on failure)        │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+**Pairing & session-token flow:**
+
+```
+iOS                                        Mac
+ │  MPC invite ──────────────────────────► │  NSAlert → user accepts
+ │  .connected (MPC) ◄───────────────────  │  generates UUID sessionToken
+ │  envelope(.paired, token: T) ◄────────  │  sends token to iOS
+ │  (all commands carry token T) ─────────►│  CommandDispatcher validates T
+```
+
+The Mac generates the token and pushes it to iOS — iOS never initiates the `.paired` exchange. The session token is in-memory only; every app restart requires a new pairing handshake by design. `pairingInFlight` is guarded with `NSLock` so simultaneous invitations from two peers can't race.
+
 ## Layout
 
 ```
@@ -136,11 +166,42 @@ xcodebuild -workspace VolumeRemote.xcworkspace \
 
 Start the Mac app first — it advertises the MPC service. The iPhone discovers and connects automatically.
 
+## Troubleshooting
+
+### iPhone and Mac can't find each other
+
+AWDL (the peer-discovery layer under MultipeerConnectivity) requires both Wi-Fi **and** Bluetooth to be enabled on both devices — it doesn't need a shared router, but it does need both radios.
+
+| Symptom | Fix |
+|---------|-----|
+| Mac never appears in the iPhone scan | Enable Bluetooth on Mac; check Wi-Fi is on (not Ethernet-only mode) |
+| "Nearby devices" permission denied on Mac | System Settings → Privacy & Security → Local Network → enable VolumeRemote |
+| Connection drops immediately | Both devices must stay on the same AWDL channel — toggling Airplane Mode off and back on can reset a stuck radio state |
+| App appears in menu bar but won't pair | Quit and relaunch the Mac app; token state is in-memory only, restart is the reset |
+
+### Local Network permission (macOS)
+
+macOS 14+ requires explicit permission for apps that use the local network (MultipeerConnectivity counts). On first launch a system dialog appears. If you dismissed it without allowing:
+
+```
+System Settings → Privacy & Security → Local Network → toggle VolumeRemote ON
+```
+
+If the toggle is missing, the app hasn't requested the permission yet — run it once and the dialog will appear.
+
 ## Notes
 
 **App Store:** The media control feature uses `MRMediaRemoteSendCommand` from Apple's private MediaRemote framework, loaded at runtime via `dlopen`. This is what allows play/pause to work against any app rather than just the registered now-playing target. Apple rejects apps that use private frameworks, so this build is sideload/TestFlight only. The volume and transport layers have no such restriction.
 
 **Bundle IDs:** You'll need to set your own bundle identifiers and signing team in Xcode project settings before building.
+
+**Notarization:** This project is sideload/developer-signed, not notarized. If you want to distribute outside Xcode/TestFlight:
+
+1. In Xcode, set a development team and enable automatic signing.
+2. Archive: `Product → Archive`.
+3. In the Organizer, choose **Distribute App → Developer ID** and follow the notarization workflow. Apple's notarization service scans the binary and staples a ticket.
+4. The `MRMediaRemoteSendCommand` usage (private framework via `dlopen`) will not block notarization — notarization checks for malware, not API policy — but it will block App Store submission.
+5. For ad-hoc distribution without notarization, Gatekeeper will warn end users on first launch. They can allow it via System Settings → Privacy & Security → open anyway, or you can skip Gatekeeper for your own machine with `xattr -d com.apple.quarantine VolumeRemoteMac.app`.
 
 ## License
 
