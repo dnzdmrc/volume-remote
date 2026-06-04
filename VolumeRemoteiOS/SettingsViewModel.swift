@@ -36,9 +36,16 @@ final class SettingsViewModel: ObservableObject {
     @Published var macSnapshot: MacDiagnosticsReport?
     @Published var state: LoadState = .idle
 
+    @Published var mirrorMode: Bool {
+        didSet { UserDefaults.standard.set(mirrorMode, forKey: "mirrorMode") }
+    }
+
     private let remote: RemoteControlling
 
-    init(remote: RemoteControlling) { self.remote = remote }
+    init(remote: RemoteControlling) {
+        self.mirrorMode = UserDefaults.standard.bool(forKey: "mirrorMode")
+        self.remote = remote
+    }
 
     func collect() {
         guard state != .loading else { return }

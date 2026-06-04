@@ -25,6 +25,7 @@
 		BB0039 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0022 /* AppTheme.swift */; };
 		BB003A /* MockRemoteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0023 /* MockRemoteController.swift */; };
 		BB003B /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0024 /* SettingsViewModel.swift */; };
+		BB003C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0025 /* SettingsView.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
 		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
 		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
@@ -54,6 +55,7 @@
 		BB0022 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		BB0023 /* MockRemoteController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockRemoteController.swift; sourceTree = "<group>"; };
 		BB0024 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
+		BB0025 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -135,6 +137,7 @@
 				BB0021 /* DesignTokens.swift */,
 				BB0022 /* AppTheme.swift */,
 				BB0024 /* SettingsViewModel.swift */,
+				BB0025 /* SettingsView.swift */,
 				BB0110 /* Mock */,
 				ROOT0007 /* Transport */,
 			);
@@ -278,6 +281,7 @@
 				BB0039 /* AppTheme.swift in Sources */,
 				BB003A /* MockRemoteController.swift in Sources */,
 				BB003B /* SettingsViewModel.swift in Sources */,
+				BB003C /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
