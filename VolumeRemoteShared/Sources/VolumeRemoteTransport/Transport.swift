@@ -35,8 +35,8 @@ public final class MacTransportServer: NSObject {
     public var onPairingRequest: ((MCPeerID, @escaping (Bool) -> Void) -> Void)?
     /// Called when the advertiser fails to start (e.g. Bluetooth off, permission denied).
     public var onStartError: ((Error) -> Void)?
-    /// Called when an incoming packet cannot be decoded; carries the raw data and decode error.
-    public var onDecodeError: ((Data, Error) -> Void)?
+    /// Called when an incoming packet is invalid (decode failure or protocol version mismatch); carries the raw data and error.
+    public var onInvalidPacket: ((Data, Error) -> Void)?
 
     public init(displayName: String = ProcessInfo.processInfo.hostName) {
         self.myPeer = MCPeerID(displayName: displayName)
@@ -84,12 +84,12 @@ extension MacTransportServer: MCSessionDelegate {
             let envelope = try _decode(data)
             guard envelope.protocolVersion == RemoteEnvelope.currentVersion else {
                 let err = TransportError.versionMismatch(remote: envelope.protocolVersion, local: RemoteEnvelope.currentVersion)
-                onDecodeError?(data, err)
+                onInvalidPacket?(data, err)
                 return
             }
             onCommand?(envelope, peerID)
         } catch {
-            onDecodeError?(data, error)
+            onInvalidPacket?(data, error)
         }
     }
 
@@ -151,8 +151,8 @@ public final class iOSTransportClient: NSObject {
     public var onPeerLost: ((MCPeerID) -> Void)?
     /// Called when the browser fails to start (e.g. Bluetooth off, permission denied).
     public var onStartError: ((Error) -> Void)?
-    /// Called when an incoming packet cannot be decoded; carries the raw data and decode error.
-    public var onDecodeError: ((Data, Error) -> Void)?
+    /// Called when an incoming packet is invalid (decode failure or protocol version mismatch); carries the raw data and error.
+    public var onInvalidPacket: ((Data, Error) -> Void)?
 
     public init(displayName: String = {
         #if canImport(UIKit)
@@ -225,12 +225,12 @@ extension iOSTransportClient: MCSessionDelegate {
             let envelope = try _decode(data)
             guard envelope.protocolVersion == RemoteEnvelope.currentVersion else {
                 let err = TransportError.versionMismatch(remote: envelope.protocolVersion, local: RemoteEnvelope.currentVersion)
-                DispatchQueue.main.async { [weak self] in self?.onDecodeError?(data, err) }
+                DispatchQueue.main.async { [weak self] in self?.onInvalidPacket?(data, err) }
                 return
             }
             DispatchQueue.main.async { [weak self] in self?.onResponse?(envelope) }
         } catch {
-            DispatchQueue.main.async { [weak self] in self?.onDecodeError?(data, error) }
+            DispatchQueue.main.async { [weak self] in self?.onInvalidPacket?(data, error) }
         }
     }
 
