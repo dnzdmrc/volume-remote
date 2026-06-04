@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		AA0030 /* VolumeRemoteMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0010 /* VolumeRemoteMacApp.swift */; };
 		AA0031 /* CommandHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0011 /* CommandHandler.swift */; };
+		AA0033 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0014 /* MenuBarView.swift */; };
 		AA0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = AA0040 /* VolumeRemoteShared */; };
 		AA0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = AA0041 /* VolumeRemoteTransport */; };
 		AA0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0020 /* Assets.xcassets */; };
@@ -27,6 +28,7 @@
 /* Begin PBXFileReference section */
 		AA0010 /* VolumeRemoteMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRemoteMacApp.swift; sourceTree = "<group>"; };
 		AA0011 /* CommandHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandHandler.swift; sourceTree = "<group>"; };
+		AA0014 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		AA0012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0013 /* VolumeRemoteMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolumeRemoteMac.entitlements; sourceTree = "<group>"; };
 		AA0020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -89,6 +91,7 @@
 			children = (
 				AA0010 /* VolumeRemoteMacApp.swift */,
 				AA0011 /* CommandHandler.swift */,
+				AA0014 /* MenuBarView.swift */,
 				AA0012 /* Info.plist */,
 				AA0013 /* VolumeRemoteMac.entitlements */,
 				AA0020 /* Assets.xcassets */,
@@ -229,6 +232,7 @@
 			files = (
 				AA0030 /* VolumeRemoteMacApp.swift in Sources */,
 				AA0031 /* CommandHandler.swift in Sources */,
+				AA0033 /* MenuBarView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
