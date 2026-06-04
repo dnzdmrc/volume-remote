@@ -32,6 +32,8 @@ public final class MacTransportServer: NSObject {
     public var onPeerStateChange: ((MCPeerID, MCSessionState) -> Void)?
     /// Called on an arbitrary queue when an iOS device requests to pair. Call `respond(true/false)` to accept or deny.
     public var onPairingRequest: ((MCPeerID, @escaping (Bool) -> Void) -> Void)?
+    /// Called when the advertiser fails to start (e.g. Bluetooth off, permission denied).
+    public var onStartError: ((Error) -> Void)?
 
     public init(displayName: String = ProcessInfo.processInfo.hostName) {
         self.myPeer = MCPeerID(displayName: displayName)
@@ -117,7 +119,9 @@ extension MacTransportServer: MCNearbyServiceAdvertiserDelegate {
         }
     }
 
-    public func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {}
+    public func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {
+        onStartError?(error)
+    }
 }
 
 // MARK: - iOSTransportClient
@@ -133,6 +137,8 @@ public final class iOSTransportClient: NSObject {
     public var onResponse: ((RemoteEnvelope) -> Void)?
     public var onPeerDiscovered: ((MCPeerID) -> Void)?
     public var onPeerLost: ((MCPeerID) -> Void)?
+    /// Called when the browser fails to start (e.g. Bluetooth off, permission denied).
+    public var onStartError: ((Error) -> Void)?
 
     public init(displayName: String = {
         #if canImport(UIKit)
@@ -230,5 +236,7 @@ extension iOSTransportClient: MCNearbyServiceBrowserDelegate {
         }
     }
 
-    public func browser(_ browser: MCNearbyServiceBrowser, didNotStartBrowsingForPeers error: Error) {}
+    public func browser(_ browser: MCNearbyServiceBrowser, didNotStartBrowsingForPeers error: Error) {
+        onStartError?(error)
+    }
 }
