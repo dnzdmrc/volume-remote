@@ -15,6 +15,7 @@
 		AA0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0020 /* Assets.xcassets */; };
 		BB0030 /* VolumeRemoteiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0010 /* VolumeRemoteiOSApp.swift */; };
 		BB0032 /* RemoteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0012 /* RemoteController.swift */; };
+		BB0033 /* iOSAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0013 /* iOSAppState.swift */; };
 		BB0034 /* VolumeRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0014 /* VolumeRing.swift */; };
 		BB0035 /* HoldButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0015 /* HoldButton.swift */; };
 		BB0036 /* MediaControlRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0016 /* MediaControlRow.swift */; };
@@ -35,6 +36,7 @@
 		AA0090 /* VolumeRemoteMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB0010 /* VolumeRemoteiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRemoteiOSApp.swift; sourceTree = "<group>"; };
 		BB0012 /* RemoteController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteController.swift; sourceTree = "<group>"; };
+		BB0013 /* iOSAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSAppState.swift; sourceTree = "<group>"; };
 		BB0014 /* VolumeRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRing.swift; sourceTree = "<group>"; };
 		BB0015 /* HoldButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldButton.swift; sourceTree = "<group>"; };
 		BB0016 /* MediaControlRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControlRow.swift; sourceTree = "<group>"; };
@@ -103,6 +105,7 @@
 			isa = PBXGroup;
 			children = (
 				BB0010 /* VolumeRemoteiOSApp.swift */,
+				BB0013 /* iOSAppState.swift */,
 				BB0014 /* VolumeRing.swift */,
 				BB0015 /* HoldButton.swift */,
 				BB0016 /* MediaControlRow.swift */,
@@ -241,6 +244,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB0030 /* VolumeRemoteiOSApp.swift in Sources */,
+				BB0033 /* iOSAppState.swift in Sources */,
 				BB0032 /* RemoteController.swift in Sources */,
 				BB0034 /* VolumeRing.swift in Sources */,
 				BB0035 /* HoldButton.swift in Sources */,
