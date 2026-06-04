@@ -17,6 +17,7 @@ private func _decode(_ data: Data) throws -> RemoteEnvelope {
 
 public enum TransportError: Error, Sendable {
     case notConnected
+    case versionMismatch(remote: Int, local: Int)
 }
 
 // MARK: - MacTransportServer
@@ -81,6 +82,11 @@ extension MacTransportServer: MCSessionDelegate {
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
         do {
             let envelope = try _decode(data)
+            guard envelope.protocolVersion == RemoteEnvelope.currentVersion else {
+                let err = TransportError.versionMismatch(remote: envelope.protocolVersion, local: RemoteEnvelope.currentVersion)
+                onDecodeError?(data, err)
+                return
+            }
             onCommand?(envelope, peerID)
         } catch {
             onDecodeError?(data, error)
@@ -217,6 +223,11 @@ extension iOSTransportClient: MCSessionDelegate {
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
         do {
             let envelope = try _decode(data)
+            guard envelope.protocolVersion == RemoteEnvelope.currentVersion else {
+                let err = TransportError.versionMismatch(remote: envelope.protocolVersion, local: RemoteEnvelope.currentVersion)
+                DispatchQueue.main.async { [weak self] in self?.onDecodeError?(data, err) }
+                return
+            }
             DispatchQueue.main.async { [weak self] in self?.onResponse?(envelope) }
         } catch {
             DispatchQueue.main.async { [weak self] in self?.onDecodeError?(data, error) }
