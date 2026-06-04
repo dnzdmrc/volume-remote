@@ -4,6 +4,7 @@ import ServiceManagement
 struct MenuBarView: View {
     @EnvironmentObject var appState: AppState
     @AppStorage("startAtLogin") private var startAtLogin: Bool = false
+    @State private var isRollingBack = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -33,6 +34,7 @@ struct MenuBarView: View {
 
         Toggle("Start at Login", isOn: $startAtLogin)
             .onChange(of: startAtLogin) { _, newValue in
+                guard !isRollingBack else { isRollingBack = false; return }
                 setLoginItem(enabled: newValue)
             }
 
@@ -47,7 +49,12 @@ struct MenuBarView: View {
     private func setLoginItem(enabled: Bool) {
         if #available(macOS 13.0, *) {
             let service = SMAppService.mainApp
-            try? enabled ? service.register() : service.unregister()
+            do {
+                try enabled ? service.register() : service.unregister()
+            } catch {
+                isRollingBack = true
+                startAtLogin = !enabled
+            }
         }
     }
 }

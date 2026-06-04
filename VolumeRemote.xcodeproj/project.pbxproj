@@ -10,6 +10,7 @@
 		AA0030 /* VolumeRemoteMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0010 /* VolumeRemoteMacApp.swift */; };
 		AA0031 /* CommandHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0011 /* CommandHandler.swift */; };
 		AA0033 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0014 /* MenuBarView.swift */; };
+		AA0034 /* CommandDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0015 /* CommandDispatcher.swift */; };
 		AA0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = AA0040 /* VolumeRemoteShared */; };
 		AA0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = AA0041 /* VolumeRemoteTransport */; };
 		AA0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0020 /* Assets.xcassets */; };
@@ -17,33 +18,36 @@
 		BB0032 /* RemoteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0012 /* RemoteController.swift */; };
 		BB0033 /* iOSAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0013 /* iOSAppState.swift */; };
 		BB0034 /* VolumeRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0014 /* VolumeRing.swift */; };
-		BB0035 /* HoldButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0015 /* HoldButton.swift */; };
+		BB0035 /* ContinuousButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0015 /* ContinuousButton.swift */; };
 		BB0036 /* MediaControlRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0016 /* MediaControlRow.swift */; };
 		BB0037 /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0017 /* RemoteView.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
 		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
 		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
+		BB0038 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0021 /* DesignTokens.swift */; };
 		BB0060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0020 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		AA0010 /* VolumeRemoteMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRemoteMacApp.swift; sourceTree = "<group>"; };
 		AA0011 /* CommandHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandHandler.swift; sourceTree = "<group>"; };
-		AA0014 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		AA0012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0013 /* VolumeRemoteMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolumeRemoteMac.entitlements; sourceTree = "<group>"; };
+		AA0014 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		AA0015 /* CommandDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandDispatcher.swift; sourceTree = "<group>"; };
 		AA0020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA0090 /* VolumeRemoteMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB0010 /* VolumeRemoteiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRemoteiOSApp.swift; sourceTree = "<group>"; };
 		BB0012 /* RemoteController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteController.swift; sourceTree = "<group>"; };
 		BB0013 /* iOSAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSAppState.swift; sourceTree = "<group>"; };
 		BB0014 /* VolumeRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRing.swift; sourceTree = "<group>"; };
-		BB0015 /* HoldButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldButton.swift; sourceTree = "<group>"; };
+		BB0015 /* ContinuousButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinuousButton.swift; sourceTree = "<group>"; };
 		BB0016 /* MediaControlRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControlRow.swift; sourceTree = "<group>"; };
 		BB0017 /* RemoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteView.swift; sourceTree = "<group>"; };
 		BB0018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BB0019 /* VolumeRemoteiOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolumeRemoteiOS.entitlements; sourceTree = "<group>"; };
 		BB0020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BB0021 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -94,6 +98,7 @@
 				AA0010 /* VolumeRemoteMacApp.swift */,
 				AA0011 /* CommandHandler.swift */,
 				AA0014 /* MenuBarView.swift */,
+				AA0015 /* CommandDispatcher.swift */,
 				AA0012 /* Info.plist */,
 				AA0013 /* VolumeRemoteMac.entitlements */,
 				AA0020 /* Assets.xcassets */,
@@ -107,12 +112,13 @@
 				BB0010 /* VolumeRemoteiOSApp.swift */,
 				BB0013 /* iOSAppState.swift */,
 				BB0014 /* VolumeRing.swift */,
-				BB0015 /* HoldButton.swift */,
+				BB0015 /* ContinuousButton.swift */,
 				BB0016 /* MediaControlRow.swift */,
 				BB0017 /* RemoteView.swift */,
 				BB0018 /* Info.plist */,
 				BB0019 /* VolumeRemoteiOS.entitlements */,
 				BB0020 /* Assets.xcassets */,
+				BB0021 /* DesignTokens.swift */,
 				ROOT0007 /* Transport */,
 			);
 			path = VolumeRemoteiOS;
@@ -236,6 +242,7 @@
 				AA0030 /* VolumeRemoteMacApp.swift in Sources */,
 				AA0031 /* CommandHandler.swift in Sources */,
 				AA0033 /* MenuBarView.swift in Sources */,
+				AA0034 /* CommandDispatcher.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -247,60 +254,16 @@
 				BB0033 /* iOSAppState.swift in Sources */,
 				BB0032 /* RemoteController.swift in Sources */,
 				BB0034 /* VolumeRing.swift in Sources */,
-				BB0035 /* HoldButton.swift in Sources */,
+				BB0035 /* ContinuousButton.swift in Sources */,
 				BB0036 /* MediaControlRow.swift in Sources */,
 				BB0037 /* RemoteView.swift in Sources */,
+				BB0038 /* DesignTokens.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		ROOT0020 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = dwarf;
-				ENABLE_TESTABILITY = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_DYNAMIC_NO_PIC = NO;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_OPTIMIZATION_LEVEL = 0;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				ONLY_ACTIVE_ARCH = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-			};
-			name = Debug;
-		};
-		ROOT0021 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_NO_COMMON_BLOCKS = YES;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-			};
-			name = Release;
-		};
 		AA0210 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -356,7 +319,6 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteiOS/VolumeRemoteiOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = VolumeRemoteiOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -380,7 +342,6 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteiOS/VolumeRemoteiOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = VolumeRemoteiOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -396,18 +357,54 @@
 			};
 			name = Release;
 		};
+		ROOT0020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		ROOT0021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		ROOT0010 /* Build configuration list for PBXProject "VolumeRemote" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				ROOT0020 /* Debug */,
-				ROOT0021 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		AA0200 /* Build configuration list for PBXNativeTarget "VolumeRemoteMac" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -422,6 +419,15 @@
 			buildConfigurations = (
 				BB0210 /* Debug */,
 				BB0211 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ROOT0010 /* Build configuration list for PBXProject "VolumeRemote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ROOT0020 /* Debug */,
+				ROOT0021 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -462,7 +468,6 @@
 			productName = VolumeRemoteViewModel;
 		};
 /* End XCSwiftPackageProductDependency section */
-
 	};
 	rootObject = ROOT0001P /* Project object */;
 }

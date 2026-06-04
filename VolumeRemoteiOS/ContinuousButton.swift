@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct HoldButton<Label: View>: View {
+struct ContinuousButton<Label: View>: View {
     let onBegin: () -> Void
     let onEnd: () -> Void
     let label: () -> Label
