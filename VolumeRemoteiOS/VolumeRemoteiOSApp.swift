@@ -8,7 +8,7 @@ struct VolumeRemoteiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainTabView(remoteVM: appState.remoteVM, remote: appState.controller)
+            MainTabView(remoteVM: appState.remoteVM, settingsVM: appState.settingsVM)
                 .environment(theme)
                 .preferredColorScheme(theme.colorScheme)
                 .onReceive(
@@ -28,11 +28,11 @@ struct VolumeRemoteiOSApp: App {
 struct MainTabView: View {
     @Environment(AppTheme.self) var ds
     @ObservedObject var remoteVM: RemoteViewModel
-    @StateObject private var settingsVM: SettingsViewModel
+    @ObservedObject var settingsVM: SettingsViewModel
 
-    init(remoteVM: RemoteViewModel, remote: any RemoteControlling) {
+    init(remoteVM: RemoteViewModel, settingsVM: SettingsViewModel) {
         self.remoteVM = remoteVM
-        _settingsVM = StateObject(wrappedValue: SettingsViewModel(remote: remote))
+        self.settingsVM = settingsVM
     }
 
     var body: some View {
