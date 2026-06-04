@@ -7,14 +7,18 @@ import VolumeRemoteViewModel
 final class iOSAppState: ObservableObject {
     let controller: RemoteController
     let remoteVM: RemoteViewModel
+    let settingsVM: SettingsViewModel
     private var lastConnectAttempt: Date = .distantPast
     private var keepaliveTask: Task<Void, Never>?
     private var isForegrounded: Bool = true
+    private var phoneVolumeMonitor: PhoneVolumeMonitor?
+    private var cancellables = Set<AnyCancellable>()
 
     init() {
         let ctrl = RemoteController()
         controller = ctrl
         remoteVM = RemoteViewModel(remote: ctrl)
+        settingsVM = SettingsViewModel(remote: ctrl)
 
         ctrl.client.onPeerDiscovered = { [weak self] _ in
             guard let self else { return }
@@ -29,6 +33,7 @@ final class iOSAppState: ObservableObject {
         ctrl.client.onStateChange = { [weak self] _, state in
             guard let self else { return }
             if state == .notConnected {
+                self.phoneVolumeMonitor?.stop()
                 self.remoteVM.connectionOK = false
                 self.controller.handleDisconnect()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
@@ -40,12 +45,37 @@ final class iOSAppState: ObservableObject {
         }
 
         ctrl.onAuthenticated = { [weak self] in
-            self?.remoteVM.connectionOK = true
+            guard let self else { return }
+            self.remoteVM.connectionOK = true
+            if self.settingsVM.mirrorMode {
+                self.phoneVolumeMonitor?.start()
+            }
         }
 
         ctrl.client.startBrowsing()
         startKeepaliveLoop()
         remoteVM.onReconnect = { [weak self] in self?.probeOrReconnect() }
+
+        phoneVolumeMonitor = PhoneVolumeMonitor { [weak self] newVolume in
+            guard let self,
+                  self.settingsVM.mirrorMode,
+                  self.controller.client.connectedPeer != nil else { return }
+            let level = Int((newVolume * 100).rounded())
+            Task { try? await self.controller.volumeSet(level) }
+        }
+
+        settingsVM.$mirrorMode
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] enabled in
+                guard let self else { return }
+                if enabled && self.controller.client.connectedPeer != nil {
+                    self.phoneVolumeMonitor?.start()
+                } else {
+                    self.phoneVolumeMonitor?.stop()
+                }
+            }
+            .store(in: &cancellables)
     }
 
     // 4s foreground loop: doubles as volume sync + MPC keepalive.
@@ -67,7 +97,14 @@ final class iOSAppState: ObservableObject {
     func setForegrounded(_ fg: Bool) {
         guard fg != isForegrounded else { return }
         isForegrounded = fg
-        if fg { probeOrReconnect() }
+        if fg {
+            if controller.client.connectedPeer != nil && settingsVM.mirrorMode {
+                phoneVolumeMonitor?.start()
+            }
+            probeOrReconnect()
+        } else {
+            phoneVolumeMonitor?.stop()
+        }
     }
 
     func probeOrReconnect() {
