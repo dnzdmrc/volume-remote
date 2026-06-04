@@ -1,4 +1,5 @@
 import SwiftUI
+import VolumeRemoteViewModel
 
 @main
 struct VolumeRemoteiOSApp: App {
@@ -7,7 +8,7 @@ struct VolumeRemoteiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RemoteView(vm: appState.remoteVM)
+            MainTabView(remoteVM: appState.remoteVM)
                 .environment(theme)
                 .preferredColorScheme(theme.colorScheme)
                 .onReceive(
@@ -21,6 +22,32 @@ struct VolumeRemoteiOSApp: App {
                     appState.setForegrounded(false)
                 }
         }
+    }
+}
+
+struct MainTabView: View {
+    @Environment(AppTheme.self) var ds
+    @ObservedObject var remoteVM: RemoteViewModel
+
+    var body: some View {
+        TabView {
+            RemoteView(vm: remoteVM)
+                .tabItem { Label("Remote", systemImage: "tv.remote.fill") }
+                .tag(0)
+
+            Text("Coming soon")
+                .tabItem { Label("Trackpad", systemImage: "cursorarrow") }
+                .tag(1)
+
+            Text("Coming soon")
+                .tabItem { Label("Deck", systemImage: "rectangle.grid.3x2") }
+                .tag(2)
+
+            Text("Coming soon")
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(3)
+        }
+        .tint(ds.accent)
     }
 }
 
