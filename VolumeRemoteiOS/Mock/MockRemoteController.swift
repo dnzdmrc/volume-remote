@@ -59,4 +59,5 @@ final class MockRemoteController: RemoteControlling {
 
     func appActivate(bundleID: String) async throws {}
     func appQuit(bundleID: String) async throws {}
+    func appLaunch(_ app: AppTarget) async throws {}
 }

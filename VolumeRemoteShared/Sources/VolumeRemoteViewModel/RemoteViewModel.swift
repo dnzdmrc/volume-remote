@@ -8,6 +8,7 @@ public final class RemoteViewModel: ObservableObject {
     @Published public var isPlaying: Bool
     @Published public var connectionOK: Bool = false
     @Published public var lastError: String?
+    @Published public var appHintText: String? = nil
 
     public var onReconnect: (() -> Void)?
 
@@ -121,6 +122,25 @@ public final class RemoteViewModel: ObservableObject {
         Task {
             do { try await remote.mediaPause() }
             catch { isPlaying = previous; lastError = error.localizedDescription }
+        }
+    }
+
+    public func launchApp(_ app: AppTarget) {
+        Task {
+            do {
+                try await remote.appLaunch(app)
+                showAppHint(app.displayName)
+            } catch {
+                lastError = error.localizedDescription
+            }
+        }
+    }
+
+    private func showAppHint(_ name: String) {
+        appHintText = name
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            appHintText = nil
         }
     }
 }

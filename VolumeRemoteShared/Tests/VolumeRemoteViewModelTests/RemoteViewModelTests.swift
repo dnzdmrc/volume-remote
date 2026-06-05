@@ -59,6 +59,7 @@ final class MockRemote: RemoteControlling {
     func runningAppsGet() async throws -> [RunningApp] { [] }
     func appActivate(bundleID: String) async throws {}
     func appQuit(bundleID: String) async throws {}
+    func appLaunch(_ app: AppTarget) async throws {}
 }
 
 // MARK: - Step 27: clamp tests

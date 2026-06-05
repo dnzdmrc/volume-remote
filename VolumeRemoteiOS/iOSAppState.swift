@@ -8,6 +8,7 @@ final class iOSAppState: ObservableObject {
     let controller: RemoteController
     let remoteVM: RemoteViewModel
     let settingsVM: SettingsViewModel
+    let deckVM: DeckViewModel
     private var lastConnectAttempt: Date = .distantPast
     private var keepaliveTask: Task<Void, Never>?
     private var isForegrounded: Bool = true
@@ -20,6 +21,7 @@ final class iOSAppState: ObservableObject {
         controller = ctrl
         remoteVM = RemoteViewModel(remote: ctrl)
         settingsVM = SettingsViewModel(remote: ctrl)
+        deckVM = DeckViewModel(remote: ctrl)
 
         ctrl.client.onPeerDiscovered = { [weak self] _ in
             guard let self else { return }

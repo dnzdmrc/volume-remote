@@ -8,7 +8,7 @@ struct VolumeRemoteiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainTabView(remoteVM: appState.remoteVM, settingsVM: appState.settingsVM)
+            MainTabView(remoteVM: appState.remoteVM, settingsVM: appState.settingsVM, deckVM: appState.deckVM)
                 .environment(theme)
                 .preferredColorScheme(theme.colorScheme)
                 .onReceive(
@@ -29,10 +29,12 @@ struct MainTabView: View {
     @Environment(AppTheme.self) var ds
     @ObservedObject var remoteVM: RemoteViewModel
     @ObservedObject var settingsVM: SettingsViewModel
+    @ObservedObject var deckVM: DeckViewModel
 
-    init(remoteVM: RemoteViewModel, settingsVM: SettingsViewModel) {
+    init(remoteVM: RemoteViewModel, settingsVM: SettingsViewModel, deckVM: DeckViewModel) {
         self.remoteVM = remoteVM
         self.settingsVM = settingsVM
+        self.deckVM = deckVM
     }
 
     var body: some View {
@@ -45,7 +47,7 @@ struct MainTabView: View {
                 .tabItem { Label("Trackpad", systemImage: "cursorarrow") }
                 .tag(1)
 
-            Text("Coming soon")
+            DeckView(vm: deckVM)
                 .tabItem { Label("Deck", systemImage: "rectangle.grid.3x2") }
                 .tag(2)
 

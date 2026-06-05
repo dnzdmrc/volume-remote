@@ -29,6 +29,9 @@
 		BB003D /* PhoneVolumeMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0026 /* PhoneVolumeMonitor.swift */; };
 		BB003E /* BGAudioKeepalive.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0027 /* BGAudioKeepalive.swift */; };
 		BB003F /* DeckViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0028 /* DeckViewModel.swift */; };
+		BB004A /* AppChipsGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0029 /* AppChipsGrid.swift */; };
+		BB004B /* AppNavigatorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB002A /* AppNavigatorCard.swift */; };
+		BB004C /* DeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB002B /* DeckView.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
 		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
 		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
@@ -62,6 +65,9 @@
 		BB0026 /* PhoneVolumeMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneVolumeMonitor.swift; sourceTree = "<group>"; };
 		BB0027 /* BGAudioKeepalive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BGAudioKeepalive.swift; sourceTree = "<group>"; };
 		BB0028 /* DeckViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckViewModel.swift; sourceTree = "<group>"; };
+		BB0029 /* AppChipsGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppChipsGrid.swift; sourceTree = "<group>"; };
+		BB002A /* AppNavigatorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigatorCard.swift; sourceTree = "<group>"; };
+		BB002B /* DeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckView.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -147,6 +153,9 @@
 				BB0026 /* PhoneVolumeMonitor.swift */,
 				BB0027 /* BGAudioKeepalive.swift */,
 				BB0028 /* DeckViewModel.swift */,
+				BB0029 /* AppChipsGrid.swift */,
+				BB002A /* AppNavigatorCard.swift */,
+				BB002B /* DeckView.swift */,
 				BB0110 /* Mock */,
 				ROOT0007 /* Transport */,
 			);
@@ -294,6 +303,9 @@
 				BB003D /* PhoneVolumeMonitor.swift in Sources */,
 				BB003E /* BGAudioKeepalive.swift in Sources */,
 				BB003F /* DeckViewModel.swift in Sources */,
+				BB004A /* AppChipsGrid.swift in Sources */,
+				BB004B /* AppNavigatorCard.swift in Sources */,
+				BB004C /* DeckView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
