@@ -16,9 +16,6 @@ struct VolumeRemoteMacApp: App {
                   ? "speaker.wave.2.fill" : "speaker.wave.2")
         }
         .menuBarExtraStyle(.menu)
-        .task {
-            PermissionManager.requestAccessibility()
-        }
     }
 }
 
@@ -37,6 +34,7 @@ final class AppState: ObservableObject {
     private var authenticatedPeer: MCPeerID?
 
     init() {
+        PermissionManager.requestAccessibility()
         dispatcher = CommandDispatcher(handler: handler)
 
         server.onPairingRequest = { [weak self] peer, respond in
