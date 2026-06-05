@@ -16,6 +16,9 @@ struct VolumeRemoteMacApp: App {
                   ? "speaker.wave.2.fill" : "speaker.wave.2")
         }
         .menuBarExtraStyle(.menu)
+        .task {
+            PermissionManager.requestAccessibility()
+        }
     }
 }
 
