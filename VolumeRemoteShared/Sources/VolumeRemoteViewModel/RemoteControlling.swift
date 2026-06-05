@@ -17,4 +17,9 @@ public protocol RemoteControlling: AnyObject, Sendable {
     func appActivate(bundleID: String) async throws
     func appQuit(bundleID: String) async throws
     func appLaunch(_ app: AppTarget) async throws
+    func cursorMove(dx: Float, dy: Float) async throws
+    func cursorLeftClick() async throws
+    func cursorRightClick() async throws
+    func cursorScroll(dy: Float) async throws
+    func typeText(_ text: String) async throws
 }

@@ -9,6 +9,7 @@ final class iOSAppState: ObservableObject {
     let remoteVM: RemoteViewModel
     let settingsVM: SettingsViewModel
     let deckVM: DeckViewModel
+    let trackpadVM: TrackpadViewModel
     private var lastConnectAttempt: Date = .distantPast
     private var keepaliveTask: Task<Void, Never>?
     private var isForegrounded: Bool = true
@@ -22,6 +23,7 @@ final class iOSAppState: ObservableObject {
         remoteVM = RemoteViewModel(remote: ctrl)
         settingsVM = SettingsViewModel(remote: ctrl)
         deckVM = DeckViewModel(remote: ctrl)
+        trackpadVM = TrackpadViewModel(remote: ctrl)
 
         ctrl.client.onPeerDiscovered = { [weak self] _ in
             guard let self else { return }
@@ -60,6 +62,12 @@ final class iOSAppState: ObservableObject {
         ctrl.client.startBrowsing()
         startKeepaliveLoop()
         remoteVM.onReconnect = { [weak self] in self?.probeOrReconnect() }
+
+        trackpadVM.cursorSendSync = { [weak self] dx, dy in
+            guard let self, let token = self.controller.sessionToken else { return }
+            let envelope = RemoteEnvelope(payload: .command(.cursorMove(dx: dx, dy: dy)), sessionToken: token, protocolVersion: RemoteCommand.cursorMove(dx: 0, dy: 0).requiredProtocolVersion)
+            try? self.controller.client.send(envelope, reliable: false)
+        }
 
         phoneVolumeMonitor = PhoneVolumeMonitor { [weak self] newVolume in
             guard let self,
