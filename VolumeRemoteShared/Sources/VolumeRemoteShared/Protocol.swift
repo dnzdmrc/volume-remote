@@ -44,7 +44,7 @@ public enum AppTarget: String, Codable, Sendable, CaseIterable {
 }
 
 public struct RemoteEnvelope: Codable, Sendable {
-    public static let currentVersion = 5
+    public static let currentVersion = 6
 
     public let id: UUID
     public let payload: Payload
@@ -91,6 +91,8 @@ public enum RemoteCommand: Codable, Sendable {
     case mediaPlay
     case mediaPause
     case mediaTogglePlayPause
+    case mediaRewindTen
+    case mediaForwardTen
     case ping
     case diagnosticsGet
     case keyCode(code: Int, modifiers: Int)
@@ -112,6 +114,7 @@ public enum RemoteCommand: Codable, Sendable {
         case .keyCode, .runningAppsGet, .appActivate, .appQuit: return 3
         case .appLaunch: return 4
         case .cursorMove, .cursorLeftClick, .cursorRightClick, .cursorScroll, .typeText: return 5
+        case .mediaRewindTen, .mediaForwardTen: return 6
         default: return 1
         }
     }

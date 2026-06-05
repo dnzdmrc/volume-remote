@@ -1,7 +1,9 @@
 import Combine
+import CoreFoundation
 import MultipeerConnectivity
 import VolumeRemoteShared
 import VolumeRemoteViewModel
+import WidgetKit
 
 @MainActor
 final class iOSAppState: ObservableObject {
@@ -42,6 +44,13 @@ final class iOSAppState: ObservableObject {
                 self.bgAudio.restoreSession()
                 self.remoteVM.connectionOK = false
                 self.controller.handleDisconnect()
+                WidgetStateWriter.write(SharedState(
+                    volume: self.remoteVM.volume,
+                    muted: self.remoteVM.muted,
+                    connectionState: .disconnected,
+                    isPlaying: self.remoteVM.isPlaying,
+                    deviceName: "Mac"
+                ))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                     guard self.controller.client.connectedPeer == nil else { return }
                     self.controller.client.stopBrowsing()
@@ -56,6 +65,8 @@ final class iOSAppState: ObservableObject {
             if self.settingsVM.mirrorMode {
                 self.phoneVolumeMonitor?.start()
             }
+            // Drain commands queued while the app was suspended.
+            self.drainWidgetCommands()
         }
 
         bgAudio.start()
@@ -90,6 +101,54 @@ final class iOSAppState: ObservableObject {
                 }
             }
             .store(in: &cancellables)
+
+        registerWidgetCommandObservers()
+    }
+
+    // MARK: — Widget command drain
+
+    private func registerWidgetCommandObservers() {
+        let names = ["volumeUp", "volumeDown", "mute", "play", "stop", "prev", "next"]
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        for name in names {
+            let cfName = "com.volumeremote.cmd.\(name)" as CFString
+            CFNotificationCenterAddObserver(
+                center, Unmanaged.passUnretained(self).toOpaque(),
+                { _, observer, _, _, _ in
+                    guard let ptr = observer else { return }
+                    let state = Unmanaged<iOSAppState>.fromOpaque(ptr).takeUnretainedValue()
+                    Task { @MainActor in state.drainWidgetCommands() }
+                },
+                CFNotificationName(cfName), nil, .deliverImmediately
+            )
+        }
+    }
+
+    private func drainWidgetCommands() {
+        guard controller.client.connectedPeer != nil,
+              controller.sessionToken != nil else { return }
+        let commands = PendingCommandStore.drain()
+        guard !commands.isEmpty else { return }
+        Task {
+            var failed: [RemoteCommand] = []
+            for cmd in commands {
+                do {
+                    try await controller.execute(cmd)
+                } catch let e as RemoteControllerError {
+                    switch e {
+                    case .disconnected, .timedOut, .cancelled:
+                        failed.append(cmd)
+                    default:
+                        break
+                    }
+                } catch {
+                    failed.append(cmd)
+                }
+            }
+            if !failed.isEmpty {
+                for cmd in failed { PendingCommandStore.append(cmd) }
+            }
+        }
     }
 
     // 4s foreground loop: doubles as volume sync + MPC keepalive.
@@ -102,10 +161,23 @@ final class iOSAppState: ObservableObject {
                 guard !Task.isCancelled else { return }
                 guard let self, self.controller.client.connectedPeer != nil else { continue }
                 if let state = try? await self.controller.volumeGet() {
-                    self.remoteVM.applyIfChanged(state)
+                    self.applyStateAndUpdateWidget(state)
                 }
             }
         }
+    }
+
+    private func applyStateAndUpdateWidget(_ state: VolumeState) {
+        remoteVM.applyIfChanged(state)
+        let peer = controller.client.connectedPeer
+        let shared = SharedState(
+            volume: state.volume,
+            muted: state.muted,
+            connectionState: peer != nil ? .connected : .disconnected,
+            isPlaying: state.isPlaying,
+            deviceName: peer?.displayName ?? "Mac"
+        )
+        WidgetStateWriter.write(shared)
     }
 
     func setForegrounded(_ fg: Bool) {
@@ -116,6 +188,7 @@ final class iOSAppState: ObservableObject {
                 phoneVolumeMonitor?.start()
             }
             probeOrReconnect()
+            drainWidgetCommands()
         } else {
             phoneVolumeMonitor?.stop()
             bgAudio.restoreSession()
@@ -133,11 +206,18 @@ final class iOSAppState: ObservableObject {
             do {
                 try await self.controller.ping()
                 if let state = try? await self.controller.volumeGet() {
-                    self.remoteVM.applyIfChanged(state)
+                    self.applyStateAndUpdateWidget(state)
                 }
             } catch {
                 self.remoteVM.connectionOK = false
                 self.controller.handleDisconnect()
+                WidgetStateWriter.write(SharedState(
+                    volume: self.remoteVM.volume,
+                    muted: self.remoteVM.muted,
+                    connectionState: .disconnected,
+                    isPlaying: self.remoteVM.isPlaying,
+                    deviceName: "Mac"
+                ))
                 self.controller.client.stopBrowsing()
                 self.controller.client.startBrowsing()
             }

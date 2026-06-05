@@ -10,6 +10,8 @@ public protocol RemoteControlling: AnyObject, Sendable {
     func mediaPlay() async throws
     func mediaPause() async throws
     func mediaTogglePlayPause() async throws
+    func mediaRewindTen() async throws
+    func mediaForwardTen() async throws
     func ping() async throws
     func diagnosticsGet() async throws -> MacDiagnosticsReport
     func keyCode(_ code: Int, modifiers: Int) async throws

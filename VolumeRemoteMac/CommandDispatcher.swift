@@ -29,6 +29,12 @@ final class CommandDispatcher {
             case .mediaTogglePlayPause:
                 try handler.mediaTogglePlayPause()
                 return .ack(CommandAck(commandId: commandId, success: true))
+            case .mediaRewindTen:
+                try handler.mediaRewindTen()
+                return .ack(CommandAck(commandId: commandId, success: true))
+            case .mediaForwardTen:
+                try handler.mediaForwardTen()
+                return .ack(CommandAck(commandId: commandId, success: true))
             case .ping:
                 return .ack(CommandAck(commandId: commandId, success: true))
             case .diagnosticsGet:
