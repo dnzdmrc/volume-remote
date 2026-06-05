@@ -44,7 +44,7 @@ public enum AppTarget: String, Codable, Sendable, CaseIterable {
 }
 
 public struct RemoteEnvelope: Codable, Sendable {
-    public static let currentVersion = 4
+    public static let currentVersion = 5
 
     public let id: UUID
     public let payload: Payload
@@ -98,6 +98,11 @@ public enum RemoteCommand: Codable, Sendable {
     case appActivate(bundleID: String)
     case appQuit(bundleID: String)
     case appLaunch(app: AppTarget)
+    case cursorMove(dx: Float, dy: Float)
+    case cursorLeftClick
+    case cursorRightClick
+    case cursorScroll(dy: Float)
+    case typeText(text: String)
 
     /// Minimum protocol version a peer must support to handle this command.
     /// Senders use this to stamp the envelope; receivers reject envelopes above their currentVersion.
@@ -106,6 +111,7 @@ public enum RemoteCommand: Codable, Sendable {
         case .diagnosticsGet: return 2
         case .keyCode, .runningAppsGet, .appActivate, .appQuit: return 3
         case .appLaunch: return 4
+        case .cursorMove, .cursorLeftClick, .cursorRightClick, .cursorScroll, .typeText: return 5
         default: return 1
         }
     }

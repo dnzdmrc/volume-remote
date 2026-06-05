@@ -215,6 +215,69 @@ struct CommandHandler {
             .forEach { $0.terminate() }
     }
 
+    // MARK: - Cursor / trackpad
+
+    func cursorMove(dx: CGFloat, dy: CGFloat) throws {
+        guard dx.isFinite, dy.isFinite else { return }
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        let current = currentMouseLocation()
+        guard let event = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved,
+                                  mouseCursorPosition: CGPoint(x: current.x + dx, y: current.y + dy),
+                                  mouseButton: .left) else { throw CommandError.cgEventFailed }
+        event.post(tap: kHIDTap)
+    }
+
+    func cursorLeftClick() throws {
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        let loc = currentMouseLocation()
+        guard let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: loc, mouseButton: .left),
+              let up   = CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp,   mouseCursorPosition: loc, mouseButton: .left)
+        else { throw CommandError.cgEventFailed }
+        down.flags = []; up.flags = []
+        down.post(tap: kHIDTap); up.post(tap: kHIDTap)
+    }
+
+    func cursorRightClick() throws {
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        let loc = currentMouseLocation()
+        guard let down = CGEvent(mouseEventSource: nil, mouseType: .rightMouseDown, mouseCursorPosition: loc, mouseButton: .right),
+              let up   = CGEvent(mouseEventSource: nil, mouseType: .rightMouseUp,   mouseCursorPosition: loc, mouseButton: .right)
+        else { throw CommandError.cgEventFailed }
+        down.post(tap: kHIDTap); up.post(tap: kHIDTap)
+    }
+
+    func cursorScroll(dy: CGFloat) throws {
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        let clamped = max(Float(Int32.min), min(Float(Int32.max), -Float(dy)))
+        let scrollDelta = Int32(clamped)
+        guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
+                                  wheelCount: 1, wheel1: scrollDelta, wheel2: 0, wheel3: 0)
+        else { throw CommandError.cgEventFailed }
+        event.post(tap: kHIDTap)
+    }
+
+    // MARK: - Text injection
+
+    func typeText(_ text: String) throws {
+        guard text.count <= 256 else { throw CommandError.unknown("typeText exceeds 256-character limit") }
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        for ch in text { try typeCharacter(String(ch)) }
+    }
+
+    private func currentMouseLocation() -> CGPoint {
+        CGEvent(source: nil)?.location ?? .zero
+    }
+
+    private func typeCharacter(_ str: String) throws {
+        guard let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
+              let up   = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false)
+        else { throw CommandError.cgEventFailed }
+        let utf16 = Array(str.utf16)
+        down.keyboardSetUnicodeString(stringLength: utf16.count, unicodeString: utf16)
+        up.keyboardSetUnicodeString(stringLength: utf16.count, unicodeString: utf16)
+        down.post(tap: kHIDTap); up.post(tap: kHIDTap)
+    }
+
     private func postKey(keyCode: CGKeyCode, flags: CGEventFlags) throws {
         guard let down = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
               let up   = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) else {

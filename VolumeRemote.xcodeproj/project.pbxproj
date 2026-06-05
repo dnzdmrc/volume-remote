@@ -33,6 +33,10 @@
 		BB004B /* AppNavigatorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB002A /* AppNavigatorCard.swift */; };
 		BB004C /* DeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB002B /* DeckView.swift */; };
 		BB004E /* CuteComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB004D /* CuteComponents.swift */; };
+		BB0061 /* TrackpadSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB004F /* TrackpadSurface.swift */; };
+		BB0063 /* TrackpadViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0062 /* TrackpadViewModel.swift */; };
+		BB0065 /* SpecialKeysBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0064 /* SpecialKeysBar.swift */; };
+		BB0067 /* TrackpadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0066 /* TrackpadView.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
 		BB0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = BB0041 /* VolumeRemoteTransport */; };
 		BB0052 /* VolumeRemoteViewModel in Frameworks */ = {isa = PBXBuildFile; productRef = BB0042 /* VolumeRemoteViewModel */; };
@@ -70,6 +74,10 @@
 		BB002A /* AppNavigatorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigatorCard.swift; sourceTree = "<group>"; };
 		BB002B /* DeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckView.swift; sourceTree = "<group>"; };
 		BB004D /* CuteComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuteComponents.swift; sourceTree = "<group>"; };
+		BB004F /* TrackpadSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadSurface.swift; sourceTree = "<group>"; };
+		BB0062 /* TrackpadViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadViewModel.swift; sourceTree = "<group>"; };
+		BB0064 /* SpecialKeysBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpecialKeysBar.swift; sourceTree = "<group>"; };
+		BB0066 /* TrackpadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadView.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -159,6 +167,10 @@
 				BB002A /* AppNavigatorCard.swift */,
 				BB002B /* DeckView.swift */,
 				BB004D /* CuteComponents.swift */,
+				BB004F /* TrackpadSurface.swift */,
+				BB0062 /* TrackpadViewModel.swift */,
+				BB0064 /* SpecialKeysBar.swift */,
+				BB0066 /* TrackpadView.swift */,
 				BB0110 /* Mock */,
 				ROOT0007 /* Transport */,
 			);
@@ -310,6 +322,10 @@
 				BB004B /* AppNavigatorCard.swift in Sources */,
 				BB004C /* DeckView.swift in Sources */,
 				BB004E /* CuteComponents.swift in Sources */,
+				BB0061 /* TrackpadSurface.swift in Sources */,
+				BB0063 /* TrackpadViewModel.swift in Sources */,
+				BB0065 /* SpecialKeysBar.swift in Sources */,
+				BB0067 /* TrackpadView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

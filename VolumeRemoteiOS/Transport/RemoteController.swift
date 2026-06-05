@@ -139,6 +139,32 @@ final class RemoteController: NSObject, RemoteControlling {
     func appLaunch(_ app: AppTarget) async throws {
         _ = try await sendAndWait(command: .appLaunch(app: app))
     }
+
+    func cursorMove(dx: Float, dy: Float) async throws {
+        guard let sessionToken else { return }
+        let cmd = RemoteCommand.cursorMove(dx: dx, dy: dy)
+        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken, protocolVersion: cmd.requiredProtocolVersion)
+        try client.send(envelope, reliable: false)
+    }
+
+    func cursorLeftClick() async throws {
+        _ = try await sendAndWait(command: .cursorLeftClick)
+    }
+
+    func cursorRightClick() async throws {
+        _ = try await sendAndWait(command: .cursorRightClick)
+    }
+
+    func cursorScroll(dy: Float) async throws {
+        guard let sessionToken else { return }
+        let cmd = RemoteCommand.cursorScroll(dy: dy)
+        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken, protocolVersion: cmd.requiredProtocolVersion)
+        try client.send(envelope, reliable: false)
+    }
+
+    func typeText(_ text: String) async throws {
+        _ = try await sendAndWait(command: .typeText(text: text))
+    }
 }
 
 enum RemoteControllerError: Error {
