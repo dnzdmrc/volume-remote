@@ -42,6 +42,9 @@ final class MockRemote: RemoteControlling {
         if let b = mediaToggleBehavior { try await b() }
     }
 
+    func mediaRewindTen() async throws {}
+    func mediaForwardTen() async throws {}
+
     func ping() async throws {}
 
     func diagnosticsGet() async throws -> MacDiagnosticsReport {

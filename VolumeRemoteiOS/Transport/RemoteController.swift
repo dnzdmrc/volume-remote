@@ -107,6 +107,8 @@ final class RemoteController: NSObject, RemoteControlling {
     func mediaPlay() async throws { _ = try await sendAndWait(command: .mediaPlay) }
     func mediaPause() async throws { _ = try await sendAndWait(command: .mediaPause) }
     func mediaTogglePlayPause() async throws { _ = try await sendAndWait(command: .mediaTogglePlayPause) }
+    func mediaRewindTen() async throws { _ = try await sendAndWait(command: .mediaRewindTen) }
+    func mediaForwardTen() async throws { _ = try await sendAndWait(command: .mediaForwardTen) }
 
     func ping() async throws {
         _ = try await sendAndWait(command: .ping, timeoutSec: 3)
@@ -164,6 +166,21 @@ final class RemoteController: NSObject, RemoteControlling {
 
     func typeText(_ text: String) async throws {
         _ = try await sendAndWait(command: .typeText(text: text))
+    }
+
+    /// Execute any RemoteCommand — used by the widget command drain path.
+    func execute(_ command: RemoteCommand) async throws {
+        switch command {
+        case .volumeAdjust(let delta): _ = try await volumeAdjust(delta: delta)
+        case .volumeSet(let value):   _ = try await volumeSet(value)
+        case .volumeToggleMute:       _ = try await volumeToggleMute()
+        case .mediaPlay:              try await mediaPlay()
+        case .mediaPause:             try await mediaPause()
+        case .mediaTogglePlayPause:   try await mediaTogglePlayPause()
+        case .mediaRewindTen:         try await mediaRewindTen()
+        case .mediaForwardTen:        try await mediaForwardTen()
+        default:                      _ = try await sendAndWait(command: command)
+        }
     }
 }
 

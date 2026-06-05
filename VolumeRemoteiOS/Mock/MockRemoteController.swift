@@ -27,6 +27,8 @@ final class MockRemoteController: RemoteControlling {
     func mediaPlay() async throws {}
     func mediaPause() async throws {}
     func mediaTogglePlayPause() async throws {}
+    func mediaRewindTen() async throws {}
+    func mediaForwardTen() async throws {}
     func ping() async throws {}
 
     func diagnosticsGet() async throws -> MacDiagnosticsReport {

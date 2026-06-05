@@ -156,6 +156,16 @@ struct CommandHandler {
     func mediaPause() throws { try mrSend(MRMediaRemoteBridge.commandPause) }
     func mediaTogglePlayPause() throws { try mrSend(MRMediaRemoteBridge.commandTogglePlayPause) }
 
+    func mediaRewindTen() throws {
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        try postKey(keyCode: 123, flags: [])
+    }
+
+    func mediaForwardTen() throws {
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        try postKey(keyCode: 124, flags: [])
+    }
+
     func getDiagnosticsReport(connectedPeerCount: Int = 0) -> MacDiagnosticsReport {
         let pi = ProcessInfo.processInfo
         return MacDiagnosticsReport(
