@@ -44,7 +44,7 @@ public enum AppTarget: String, Codable, Sendable, CaseIterable {
 }
 
 public struct RemoteEnvelope: Codable, Sendable {
-    public static let currentVersion = 3
+    public static let currentVersion = 4
 
     public let id: UUID
     public let payload: Payload
@@ -104,7 +104,8 @@ public enum RemoteCommand: Codable, Sendable {
     public var requiredProtocolVersion: Int {
         switch self {
         case .diagnosticsGet: return 2
-        case .keyCode, .runningAppsGet, .appActivate, .appQuit, .appLaunch: return 3
+        case .keyCode, .runningAppsGet, .appActivate, .appQuit: return 3
+        case .appLaunch: return 4
         default: return 1
         }
     }
