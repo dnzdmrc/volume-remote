@@ -119,7 +119,7 @@ final class iOSAppState: ObservableObject {
                     let state = Unmanaged<iOSAppState>.fromOpaque(ptr).takeUnretainedValue()
                     Task { @MainActor in state.drainWidgetCommands() }
                 },
-                CFNotificationName(cfName), nil, .deliverImmediately
+                cfName, nil, .deliverImmediately
             )
         }
     }
