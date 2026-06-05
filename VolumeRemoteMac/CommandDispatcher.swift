@@ -44,6 +44,9 @@ final class CommandDispatcher {
             case .appQuit(let bundleID):
                 handler.appQuit(bundleID: bundleID)
                 return .ack(CommandAck(commandId: commandId, success: true))
+            case .appLaunch(let app):
+                try handler.appLaunch(app)
+                return .ack(CommandAck(commandId: commandId, success: true))
             }
         } catch {
             return .error(RemoteError(commandId: commandId, message: error.localizedDescription))

@@ -135,6 +135,10 @@ final class RemoteController: NSObject, RemoteControlling {
     func appQuit(bundleID: String) async throws {
         _ = try await sendAndWait(command: .appQuit(bundleID: bundleID))
     }
+
+    func appLaunch(_ app: AppTarget) async throws {
+        _ = try await sendAndWait(command: .appLaunch(app: app))
+    }
 }
 
 enum RemoteControllerError: Error {

@@ -31,6 +31,44 @@ func mapToErrorBanner(_ error: Error) -> ErrorBanner? {
     return ErrorBanner(title: "Couldn't reach Mac", detail: "", severity: .transient)
 }
 
+struct ErrorBannerView: View {
+    @Environment(AppTheme.self) var ds
+    let banner: ErrorBanner
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: banner.severity == .blocking ? "lock.fill" : "exclamationmark.circle.fill")
+                .foregroundColor(banner.severity == .blocking ? ds.danger : ds.accent)
+                .font(.system(size: 14, design: ds.fontDesign))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(banner.title)
+                    .font(.system(size: 13, weight: .semibold, design: ds.fontDesign))
+                    .foregroundColor(ds.fg)
+                if !banner.detail.isEmpty {
+                    Text(banner.detail)
+                        .font(.system(size: ds.captionSize + 1, design: ds.fontDesign))
+                        .foregroundColor(ds.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer()
+            if banner.severity == .blocking {
+                Button("OK", action: onDismiss)
+                    .font(.system(size: 12, weight: .semibold, design: ds.fontDesign))
+                    .foregroundColor(ds.danger)
+            }
+        }
+        .padding(12)
+        .background(ds.backgroundSoft.opacity(0.97))
+        .clipShape(RoundedRectangle(cornerRadius: ds.buttonRadius))
+        .overlay(RoundedRectangle(cornerRadius: ds.buttonRadius)
+            .stroke(banner.severity == .blocking ? ds.danger.opacity(0.4) : ds.accent.opacity(0.25), lineWidth: 1))
+        .contentShape(Rectangle())
+        .onTapGesture { if banner.severity == .transient { onDismiss() } }
+    }
+}
+
 struct RemoteView: View {
     @ObservedObject var vm: RemoteViewModel
 

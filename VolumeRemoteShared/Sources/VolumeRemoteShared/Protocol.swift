@@ -1,5 +1,48 @@
 import Foundation
 
+public struct BrandColor: Sendable {
+    public let r: Double
+    public let g: Double
+    public let b: Double
+}
+
+public enum AppTarget: String, Codable, Sendable, CaseIterable {
+    case youtube, prime, hbo, netflix, disney, fullscreen
+
+    public var displayName: String {
+        switch self {
+        case .youtube:    return "YouTube"
+        case .prime:      return "Prime"
+        case .hbo:        return "HBO Max"
+        case .netflix:    return "Netflix"
+        case .disney:     return "Disney+"
+        case .fullscreen: return "Fullscreen"
+        }
+    }
+
+    public var keyLabel: String {
+        switch self {
+        case .youtube:    return "⌘3"
+        case .prime:      return "⌘5"
+        case .hbo:        return "⌘6"
+        case .netflix:    return "⌘7"
+        case .disney:     return "⌘8"
+        case .fullscreen: return "F"
+        }
+    }
+
+    public var brandColor: BrandColor {
+        switch self {
+        case .youtube:    return BrandColor(r: 1.0,  g: 0.0,  b: 0.0)
+        case .prime:      return BrandColor(r: 0.0,  g: 0.61, b: 0.87)
+        case .hbo:        return BrandColor(r: 0.50, g: 0.22, b: 0.74)
+        case .netflix:    return BrandColor(r: 0.90, g: 0.09, b: 0.09)
+        case .disney:     return BrandColor(r: 0.05, g: 0.27, b: 0.78)
+        case .fullscreen: return BrandColor(r: 0.38, g: 0.76, b: 0.58)
+        }
+    }
+}
+
 public struct RemoteEnvelope: Codable, Sendable {
     public static let currentVersion = 3
 
@@ -54,13 +97,14 @@ public enum RemoteCommand: Codable, Sendable {
     case runningAppsGet
     case appActivate(bundleID: String)
     case appQuit(bundleID: String)
+    case appLaunch(app: AppTarget)
 
     /// Minimum protocol version a peer must support to handle this command.
     /// Senders use this to stamp the envelope; receivers reject envelopes above their currentVersion.
     public var requiredProtocolVersion: Int {
         switch self {
         case .diagnosticsGet: return 2
-        case .keyCode, .runningAppsGet, .appActivate, .appQuit: return 3
+        case .keyCode, .runningAppsGet, .appActivate, .appQuit, .appLaunch: return 3
         default: return 1
         }
     }

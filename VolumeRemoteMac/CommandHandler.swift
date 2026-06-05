@@ -191,6 +191,18 @@ struct CommandHandler {
             }
     }
 
+    func appLaunch(_ app: AppTarget) throws {
+        guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
+        switch app {
+        case .youtube:    try postKey(keyCode: 20, flags: .maskCommand)
+        case .prime:      try postKey(keyCode: 23, flags: .maskCommand)
+        case .hbo:        try postKey(keyCode: 22, flags: .maskCommand)
+        case .netflix:    try postKey(keyCode: 26, flags: .maskCommand)
+        case .disney:     try postKey(keyCode: 28, flags: .maskCommand)
+        case .fullscreen: try postKey(keyCode: 3, flags: [])
+        }
+    }
+
     func appActivate(bundleID: String) {
         NSWorkspace.shared.runningApplications
             .first { $0.bundleIdentifier == bundleID }?

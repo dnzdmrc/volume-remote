@@ -16,4 +16,5 @@ public protocol RemoteControlling: AnyObject, Sendable {
     func runningAppsGet() async throws -> [RunningApp]
     func appActivate(bundleID: String) async throws
     func appQuit(bundleID: String) async throws
+    func appLaunch(_ app: AppTarget) async throws
 }
