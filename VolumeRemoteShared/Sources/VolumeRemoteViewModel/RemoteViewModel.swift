@@ -1,4 +1,5 @@
 import Combine
+import Foundation
 import VolumeRemoteShared
 
 @MainActor
@@ -9,8 +10,12 @@ public final class RemoteViewModel: ObservableObject {
     @Published public var connectionOK: Bool = false
     @Published public var lastError: String?
     @Published public var appHintText: String? = nil
+    @Published public var errorBanner: ErrorBanner?
 
     public var onReconnect: (() -> Void)?
+
+    public var resolveStoredMACAddress: (() -> String?)? = nil
+    public var storedMACAddress: String? { resolveStoredMACAddress?() }
 
     private var holdTask: Task<Void, Never>?
     private let cmdQueue = VolumeCommandQueue()
@@ -103,7 +108,7 @@ public final class RemoteViewModel: ObservableObject {
         isPlaying.toggle()
         Task {
             do { try await remote.mediaTogglePlayPause() }
-            catch { isPlaying = previous; lastError = error.localizedDescription }
+            catch { isPlaying = previous; showError(error) }
         }
     }
 
@@ -112,7 +117,7 @@ public final class RemoteViewModel: ObservableObject {
         isPlaying = true
         Task {
             do { try await remote.mediaPlay() }
-            catch { isPlaying = previous; lastError = error.localizedDescription }
+            catch { isPlaying = previous; showError(error) }
         }
     }
 
@@ -121,7 +126,27 @@ public final class RemoteViewModel: ObservableObject {
         isPlaying = false
         Task {
             do { try await remote.mediaPause() }
-            catch { isPlaying = previous; lastError = error.localizedDescription }
+            catch { isPlaying = previous; showError(error) }
+        }
+    }
+
+    public func wakeDisplay() {
+        Task {
+            do { try await remote.wakeDisplay() }
+            catch { showError(error) }
+        }
+    }
+
+    public func showError(_ error: Error) {
+        guard let banner = mapToErrorBanner(error) else { return }
+        errorBanner = banner
+        lastError = banner.title
+        if banner.severity == .transient {
+            let id = banner.id
+            Task {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                if errorBanner?.id == id { errorBanner = nil }
+            }
         }
     }
 
@@ -131,7 +156,7 @@ public final class RemoteViewModel: ObservableObject {
                 try await remote.appLaunch(app)
                 showAppHint(app.displayName)
             } catch {
-                lastError = error.localizedDescription
+                showError(error)
             }
         }
     }
@@ -143,4 +168,5 @@ public final class RemoteViewModel: ObservableObject {
             appHintText = nil
         }
     }
+
 }

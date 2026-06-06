@@ -68,6 +68,9 @@ final class CommandDispatcher {
             case .typeText(let text):
                 try handler.typeText(text)
                 return .ack(CommandAck(commandId: commandId, success: true))
+            case .wakeDisplay:
+                handler.wakeDisplay()
+                return .ack(CommandAck(commandId: commandId, success: true))
             }
         } catch {
             return .error(RemoteError(commandId: commandId, message: error.localizedDescription))

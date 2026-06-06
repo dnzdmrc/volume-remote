@@ -1,7 +1,6 @@
 import Foundation
 import WidgetKit
 import Darwin
-import Security
 import VolumeRemoteShared
 
 enum WidgetStateWriter {
@@ -36,40 +35,8 @@ enum WidgetStateWriter {
 }
 
 private let kWoLPort: UInt16 = 9
-private let kWoLKeychainService = "com.volumeremote.wol"
-private let kWoLKeychainAccount = "macWiFiMACAddress"
 
 enum WakeOnLAN {
-    static func saveMACAddress(_ mac: String) {
-        guard let data = mac.data(using: .utf8) else { return }
-        let query: [CFString: Any] = [
-            kSecClass: kSecClassGenericPassword,
-            kSecAttrService: kWoLKeychainService,
-            kSecAttrAccount: kWoLKeychainAccount,
-        ]
-        let update: [CFString: Any] = [kSecValueData: data]
-        if SecItemUpdate(query as CFDictionary, update as CFDictionary) == errSecItemNotFound {
-            var add = query
-            add[kSecValueData] = data
-            add[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-            _ = SecItemAdd(add as CFDictionary, nil)
-        }
-    }
-
-    static func loadMACAddress() -> String? {
-        let query: [CFString: Any] = [
-            kSecClass: kSecClassGenericPassword,
-            kSecAttrService: kWoLKeychainService,
-            kSecAttrAccount: kWoLKeychainAccount,
-            kSecReturnData: true,
-            kSecMatchLimit: kSecMatchLimitOne,
-        ]
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
     /// Sends a WoL magic packet to 255.255.255.255:9.
     /// Mac must have "Wake for network access" enabled (System Settings → Battery → Options).
     static func send(macAddress: String) {

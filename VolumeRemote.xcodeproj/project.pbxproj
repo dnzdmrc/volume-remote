@@ -20,6 +20,7 @@
 		BB0033 /* iOSAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0013 /* iOSAppState.swift */; };
 		BB0034 /* VolumeRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0014 /* VolumeRing.swift */; };
 		BB0035 /* ContinuousButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0015 /* ContinuousButton.swift */; };
+		BB00F0 /* HoldButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00F1 /* HoldButton.swift */; };
 		BB0036 /* MediaControlRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0016 /* MediaControlRow.swift */; };
 		BB0037 /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0017 /* RemoteView.swift */; };
 		BB0038 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0021 /* DesignTokens.swift */; };
@@ -39,6 +40,13 @@
 		BB0065 /* SpecialKeysBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0064 /* SpecialKeysBar.swift */; };
 		BB0067 /* TrackpadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0066 /* TrackpadView.swift */; };
 		BB0068 /* WidgetStateWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0069 /* WidgetStateWriter.swift */; };
+		BB0071 /* PairingManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0072 /* PairingManager.swift */; };
+		BB0073 /* PinEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0074 /* PinEntryView.swift */; };
+		BB0075 /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0076 /* PairingView.swift */; };
+		AA0071 /* TrustedDeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0072 /* TrustedDeviceStore.swift */; };
+		AA0073 /* PinManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0074 /* PinManager.swift */; };
+		AA0075 /* MacIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0076 /* MacIdentity.swift */; };
+		AA0077 /* PairingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0078 /* PairingPanel.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
 		CC0302 /* VolumeRemoteWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CC000D /* VolumeRemoteWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CC0030 /* VolumeRemoteWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001 /* VolumeRemoteWidgets.swift */; };
@@ -72,6 +80,7 @@
 		BB0013 /* iOSAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSAppState.swift; sourceTree = "<group>"; };
 		BB0014 /* VolumeRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRing.swift; sourceTree = "<group>"; };
 		BB0015 /* ContinuousButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinuousButton.swift; sourceTree = "<group>"; };
+		BB00F1 /* HoldButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldButton.swift; sourceTree = "<group>"; };
 		BB0016 /* MediaControlRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControlRow.swift; sourceTree = "<group>"; };
 		BB0017 /* RemoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteView.swift; sourceTree = "<group>"; };
 		BB0018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -94,6 +103,13 @@
 		BB0064 /* SpecialKeysBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpecialKeysBar.swift; sourceTree = "<group>"; };
 		BB0066 /* TrackpadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadView.swift; sourceTree = "<group>"; };
 		BB0069 /* WidgetStateWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStateWriter.swift; sourceTree = "<group>"; };
+		BB0072 /* PairingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingManager.swift; sourceTree = "<group>"; };
+		BB0074 /* PinEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinEntryView.swift; sourceTree = "<group>"; };
+		BB0076 /* PairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingView.swift; sourceTree = "<group>"; };
+		AA0072 /* TrustedDeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedDeviceStore.swift; sourceTree = "<group>"; };
+		AA0074 /* PinManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinManager.swift; sourceTree = "<group>"; };
+		AA0076 /* MacIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacIdentity.swift; sourceTree = "<group>"; };
+		AA0078 /* PairingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingPanel.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC0001 /* VolumeRemoteWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRemoteWidgets.swift; sourceTree = "<group>"; };
 		CC0002 /* SharedStateProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedStateProvider.swift; sourceTree = "<group>"; };
@@ -177,6 +193,10 @@
 				AA0014 /* MenuBarView.swift */,
 				AA0015 /* CommandDispatcher.swift */,
 				C341E65C80514883A21BF6C6 /* PermissionManager.swift */,
+				AA0072 /* TrustedDeviceStore.swift */,
+				AA0074 /* PinManager.swift */,
+				AA0076 /* MacIdentity.swift */,
+				AA0078 /* PairingPanel.swift */,
 				AA0012 /* Info.plist */,
 				AA0013 /* VolumeRemoteMac.entitlements */,
 				AA0020 /* Assets.xcassets */,
@@ -191,6 +211,7 @@
 				BB0013 /* iOSAppState.swift */,
 				BB0014 /* VolumeRing.swift */,
 				BB0015 /* ContinuousButton.swift */,
+				BB00F1 /* HoldButton.swift */,
 				BB0016 /* MediaControlRow.swift */,
 				BB0017 /* RemoteView.swift */,
 				BB0018 /* Info.plist */,
@@ -214,6 +235,7 @@
 				BB0069 /* WidgetStateWriter.swift */,
 				BB0110 /* Mock */,
 				ROOT0007 /* Transport */,
+				ROOT0008 /* Pairing */,
 			);
 			path = VolumeRemoteiOS;
 			sourceTree = "<group>";
@@ -224,6 +246,16 @@
 				BB0012 /* RemoteController.swift */,
 			);
 			path = Transport;
+			sourceTree = "<group>";
+		};
+		ROOT0008 /* Pairing */ = {
+			isa = PBXGroup;
+			children = (
+				BB0072 /* PairingManager.swift */,
+				BB0074 /* PinEntryView.swift */,
+				BB0076 /* PairingView.swift */,
+			);
+			path = Pairing;
 			sourceTree = "<group>";
 		};
 		CC0110 /* Intents */ = {
@@ -431,6 +463,10 @@
 				AA0033 /* MenuBarView.swift in Sources */,
 				AA0034 /* CommandDispatcher.swift in Sources */,
 				FC7FFDCE521B4C458D4E1099 /* PermissionManager.swift in Sources */,
+				AA0071 /* TrustedDeviceStore.swift in Sources */,
+				AA0073 /* PinManager.swift in Sources */,
+				AA0075 /* MacIdentity.swift in Sources */,
+				AA0077 /* PairingPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -443,6 +479,7 @@
 				BB0032 /* RemoteController.swift in Sources */,
 				BB0034 /* VolumeRing.swift in Sources */,
 				BB0035 /* ContinuousButton.swift in Sources */,
+				BB00F0 /* HoldButton.swift in Sources */,
 				BB0036 /* MediaControlRow.swift in Sources */,
 				BB0037 /* RemoteView.swift in Sources */,
 				BB0038 /* DesignTokens.swift in Sources */,
@@ -462,6 +499,9 @@
 				BB0065 /* SpecialKeysBar.swift in Sources */,
 				BB0067 /* TrackpadView.swift in Sources */,
 				BB0068 /* WidgetStateWriter.swift in Sources */,
+				BB0071 /* PairingManager.swift in Sources */,
+				BB0073 /* PinEntryView.swift in Sources */,
+				BB0075 /* PairingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

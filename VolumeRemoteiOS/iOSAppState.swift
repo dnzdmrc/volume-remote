@@ -7,6 +7,16 @@ import WidgetKit
 
 @MainActor
 final class iOSAppState: ObservableObject {
+    enum PairingState: Equatable {
+        case idle
+        case pinRequired(macName: String)
+        case pinRejected(macName: String, attemptsRemaining: Int)
+        case pinLocked(macName: String)
+        case paired
+    }
+
+    @Published var pairingState: PairingState = .idle
+
     let controller: RemoteController
     let remoteVM: RemoteViewModel
     let settingsVM: SettingsViewModel
@@ -33,6 +43,7 @@ final class iOSAppState: ObservableObject {
                   Date().timeIntervalSince(self.lastConnectAttempt) > 0.75 else { return }
             if let peer = self.controller.client.discoveredPeers.first {
                 self.lastConnectAttempt = Date()
+                self.controller.currentPeerDisplayName = peer.displayName
                 self.controller.client.connect(to: peer)
             }
         }
@@ -40,6 +51,7 @@ final class iOSAppState: ObservableObject {
         ctrl.client.onStateChange = { [weak self] _, state in
             guard let self else { return }
             if state == .notConnected {
+                self.pairingState = .idle
                 self.phoneVolumeMonitor?.stop()
                 self.bgAudio.restoreSession()
                 self.remoteVM.connectionOK = false
@@ -61,6 +73,7 @@ final class iOSAppState: ObservableObject {
 
         ctrl.onAuthenticated = { [weak self] in
             guard let self else { return }
+            self.pairingState = .paired
             self.remoteVM.connectionOK = true
             if self.settingsVM.mirrorMode {
                 self.phoneVolumeMonitor?.start()
@@ -69,10 +82,42 @@ final class iOSAppState: ObservableObject {
             self.drainWidgetCommands()
         }
 
+        ctrl.onPinRequired = { [weak self] macName in
+            guard let self else { return }
+            guard self.controller.sessionToken == nil, self.pairingState != .paired else { return }
+            self.pairingState = .pinRequired(macName: macName)
+        }
+
+        ctrl.onPinAccepted = { [weak self] in
+            // .paired is set when .paired envelope arrives (onAuthenticated)
+            // but we clear any blocking UI state immediately
+            self?.pairingState = .paired
+        }
+
+        ctrl.onPinRejected = { [weak self] macName, attempts in
+            guard let self else { return }
+            guard self.controller.sessionToken == nil, self.pairingState != .paired else { return }
+            self.pairingState = .pinRejected(macName: macName, attemptsRemaining: attempts)
+        }
+
+        ctrl.onPinLocked = { [weak self] macName in
+            guard let self else { return }
+            guard self.controller.sessionToken == nil, self.pairingState != .paired else { return }
+            self.pairingState = .pinLocked(macName: macName)
+        }
+
         bgAudio.start()
         ctrl.client.startBrowsing()
         startKeepaliveLoop()
         remoteVM.onReconnect = { [weak self] in self?.probeOrReconnect() }
+        remoteVM.resolveStoredMACAddress = { [weak ctrl] in
+            let name = ctrl?.currentPeerDisplayName ?? ""
+            if let entry = PairingManager.shared.trustedMac(forDisplayName: name) {
+                return PairingManager.shared.macAddress(for: entry.macID)
+                    ?? PairingManager.shared.anyStoredMACAddress()
+            }
+            return PairingManager.shared.anyStoredMACAddress()
+        }
 
         trackpadVM.cursorSendSync = { [weak self] dx, dy in
             guard let self, let token = self.controller.sessionToken else { return }
@@ -193,6 +238,17 @@ final class iOSAppState: ObservableObject {
             phoneVolumeMonitor?.stop()
             bgAudio.restoreSession()
         }
+    }
+
+    var needsPairingUI: Bool {
+        switch pairingState {
+        case .pinRequired, .pinRejected, .pinLocked: return true
+        default: return false
+        }
+    }
+
+    func submitPIN(_ pin: String) {
+        controller.submitPIN(pin)
     }
 
     func probeOrReconnect() {

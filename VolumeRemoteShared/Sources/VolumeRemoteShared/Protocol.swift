@@ -44,7 +44,7 @@ public enum AppTarget: String, Codable, Sendable, CaseIterable {
 }
 
 public struct RemoteEnvelope: Codable, Sendable {
-    public static let currentVersion = 6
+    public static let currentVersion = 10
 
     public let id: UUID
     public let payload: Payload
@@ -80,6 +80,22 @@ public struct RemoteEnvelope: Codable, Sendable {
         case paired(sessionToken: String)
         case diagnosticsReport(MacDiagnosticsReport)
         case runningApps([RunningApp])
+        /// Mac→iOS: sent immediately after a peer connects; iOS stores the MAC for Wake-on-LAN.
+        case macInfo(MacInfoPayload)
+        /// Mac→iOS: sent when an unknown device connects. iOS must respond with pinSubmit.
+        case pinChallenge(nonce: Data, macID: UUID)
+        /// iOS→Mac: device presents its identity + PIN (pin may be "" for trusted devices).
+        /// response is HMAC-SHA256(sharedSecret, nonce) for trusted devices; Data() for new devices.
+        case pinSubmit(pin: String, deviceID: UUID, deviceName: String, response: Data)
+        /// Mac→iOS: PIN accepted or device already trusted. Mac then sends .paired immediately after.
+        /// deviceSecret is a 256-bit shared secret stored in both Keychains for future HMAC auth.
+        case pinAccepted(deviceSecret: Data)
+        /// Mac→iOS: wrong PIN.
+        case pinRejected(attemptsRemaining: Int)
+        /// Mac→iOS: 3 failures, PIN invalidated. User must reset from Mac menu bar.
+        case pinLocked
+        /// Mac→iOS: stored secrets are out of sync. iOS must drop its secret and re-pair with PIN.
+        case pinResyncRequired
     }
 }
 
@@ -105,6 +121,7 @@ public enum RemoteCommand: Codable, Sendable {
     case cursorRightClick
     case cursorScroll(dy: Float)
     case typeText(text: String)
+    case wakeDisplay
 
     /// Minimum protocol version a peer must support to handle this command.
     /// Senders use this to stamp the envelope; receivers reject envelopes above their currentVersion.
@@ -115,6 +132,7 @@ public enum RemoteCommand: Codable, Sendable {
         case .appLaunch: return 4
         case .cursorMove, .cursorLeftClick, .cursorRightClick, .cursorScroll, .typeText: return 5
         case .mediaRewindTen, .mediaForwardTen: return 6
+        case .wakeDisplay: return 7
         default: return 1
         }
     }
@@ -214,5 +232,15 @@ public struct RunningApp: Codable, Sendable, Identifiable {
         self.bundleID = bundleID
         self.name = name
         self.isActive = isActive
+    }
+}
+
+public struct MacInfoPayload: Codable, Sendable {
+    public let wifiMACAddress: String?
+    public let macID: UUID
+
+    public init(wifiMACAddress: String?, macID: UUID) {
+        self.wifiMACAddress = wifiMACAddress
+        self.macID = macID
     }
 }

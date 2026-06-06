@@ -1,6 +1,15 @@
 import Foundation
 import VolumeRemoteShared
 
+public enum RemoteControllerError: Error, Sendable {
+    case unexpectedResponse
+    case serverError(String)
+    case disconnected
+    case cancelled
+    case notPaired
+    case timedOut
+}
+
 @MainActor
 public protocol RemoteControlling: AnyObject, Sendable {
     func volumeGet() async throws -> VolumeState
@@ -24,4 +33,5 @@ public protocol RemoteControlling: AnyObject, Sendable {
     func cursorRightClick() async throws
     func cursorScroll(dy: Float) async throws
     func typeText(_ text: String) async throws
+    func wakeDisplay() async throws
 }
