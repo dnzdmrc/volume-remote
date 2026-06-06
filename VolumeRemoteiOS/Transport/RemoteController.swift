@@ -1,4 +1,6 @@
 import Foundation
+import UIKit
+import CryptoKit
 import VolumeRemoteShared
 import VolumeRemoteTransport
 import VolumeRemoteViewModel
@@ -8,6 +10,15 @@ final class RemoteController: NSObject, RemoteControlling {
     let client: iOSTransportClient
     private(set) var sessionToken: String?
     var onAuthenticated: (() -> Void)?
+    var onPinRequired: ((_ macName: String) -> Void)?
+    var onPinAccepted: (() -> Void)?
+    var onPinRejected: ((_ macName: String, _ attemptsRemaining: Int) -> Void)?
+    var onPinLocked: ((_ macName: String) -> Void)?
+    var currentPeerDisplayName: String = ""
+    private var pendingNonce: Data?
+    private var pendingDeviceSecret: Data?
+    private var pendingMacID: UUID?
+    private var pendingWifiMAC: String?
     private var pendingContinuations: [UUID: CheckedContinuation<RemoteEnvelope, Error>] = [:]
     private var pendingTimeouts: [UUID: Task<Void, Never>] = [:]
 
@@ -20,12 +31,86 @@ final class RemoteController: NSObject, RemoteControlling {
     }
 
     private func handleResponse(_ envelope: RemoteEnvelope) {
-        if case .paired(let token) = envelope.payload {
+        switch envelope.payload {
+        case .pinChallenge(let nonce, let macID):
+            pendingNonce = nonce
+            pendingMacID = macID
+            let peerName = currentPeerDisplayName
+            if let secret = PairingManager.shared.sharedSecret(for: macID) {
+                let hmac = HMAC<SHA256>.authenticationCode(for: nonce, using: SymmetricKey(data: secret))
+                sendPinSubmit(pin: "", response: Data(hmac))
+            } else {
+                onPinRequired?(peerName)
+            }
+            return
+
+        case .pinResyncRequired:
+            let peerName = currentPeerDisplayName
+            if let macID = pendingMacID {
+                PairingManager.shared.clearSecret(for: macID)
+            }
+            onPinRequired?(peerName)
+            return
+
+        case .pinAccepted(let deviceSecret):
+            pendingDeviceSecret = deviceSecret
+            onPinAccepted?()
+            return
+
+        case .pinRejected(let attemptsRemaining):
+            onPinRejected?(currentPeerDisplayName, attemptsRemaining)
+            return
+
+        case .pinLocked:
+            onPinLocked?(currentPeerDisplayName)
+            return
+
+        case .paired(let token):
+            if sessionToken == token {
+                onAuthenticated?()
+                return
+            }
             guard sessionToken == nil else { return }
             sessionToken = token
+            let peerName = currentPeerDisplayName
+            if let macID = pendingMacID {
+                if PairingManager.shared.isTrusted(macID: macID) {
+                    // Resync: only update secret if we actually received a new one.
+                    // Writing Data() here would corrupt the keychain entry and cause
+                    // every subsequent silent HMAC auth to fail → pinResyncRequired loop.
+                    if let secret = pendingDeviceSecret, !secret.isEmpty {
+                        PairingManager.shared.updateSecret(secret, for: macID)
+                    }
+                    PairingManager.shared.updateMAC(pendingWifiMAC, for: macID)
+                    PairingManager.shared.updateDisplayName(peerName, for: macID)
+                } else {
+                    // Fresh pair: only persist a non-empty secret.
+                    // If pendingDeviceSecret is nil the Mac didn't send pinAccepted before
+                    // paired (protocol violation) — save with empty and let resync fix it.
+                    PairingManager.shared.save(PairingManager.TrustedMac(
+                        macID: macID,
+                        peerDisplayName: peerName,
+                        wifiMACAddress: pendingWifiMAC,
+                        pairedAt: Date(),
+                        sharedSecret: pendingDeviceSecret ?? Data()
+                    ))
+                }
+            }
+            pendingDeviceSecret = nil
+            pendingMacID = nil
+            pendingWifiMAC = nil
             onAuthenticated?()
             return
+
+        case .macInfo(let info):
+            pendingMacID = info.macID
+            pendingWifiMAC = info.wifiMACAddress
+            return
+
+        default:
+            break
         }
+
         guard let continuation = pendingContinuations.removeValue(forKey: envelope.id) else { return }
         pendingTimeouts.removeValue(forKey: envelope.id)?.cancel()
         if case .error(let err) = envelope.payload {
@@ -33,6 +118,23 @@ final class RemoteController: NSObject, RemoteControlling {
         } else {
             continuation.resume(returning: envelope)
         }
+    }
+
+    func submitPIN(_ pin: String) {
+        sendPinSubmit(pin: pin, response: Data())
+    }
+
+    private func sendPinSubmit(pin: String, response: Data) {
+        let envelope = RemoteEnvelope(
+            payload: .pinSubmit(
+                pin: pin,
+                deviceID: PairingManager.shared.myDeviceID,
+                deviceName: UIDevice.current.name,
+                response: response
+            ),
+            protocolVersion: RemoteEnvelope.currentVersion
+        )
+        try? client.send(envelope)
     }
 
     func handleDisconnect() {
@@ -168,6 +270,10 @@ final class RemoteController: NSObject, RemoteControlling {
         _ = try await sendAndWait(command: .typeText(text: text))
     }
 
+    func wakeDisplay() async throws {
+        _ = try await sendAndWait(command: .wakeDisplay)
+    }
+
     /// Execute any RemoteCommand — used by the widget command drain path.
     func execute(_ command: RemoteCommand) async throws {
         switch command {
@@ -182,13 +288,4 @@ final class RemoteController: NSObject, RemoteControlling {
         default:                      _ = try await sendAndWait(command: command)
         }
     }
-}
-
-enum RemoteControllerError: Error {
-    case unexpectedResponse
-    case serverError(String)
-    case disconnected
-    case cancelled
-    case notPaired
-    case timedOut
 }

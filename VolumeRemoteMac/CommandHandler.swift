@@ -2,6 +2,8 @@ import Foundation
 import CoreAudio
 import Darwin
 import AppKit
+import IOKit.pwr_mgt
+import SystemConfiguration
 import VolumeRemoteShared
 
 private let kHIDTap = CGEventTapLocation(rawValue: 0)!
@@ -352,6 +354,48 @@ struct CommandHandler {
             throw CommandError.mrMediaRemoteUnavailable
         }
         fn(command, nil)
+    }
+
+    // MARK: - Network info
+
+    private func wifiInterfaceName() -> String {
+        guard let ifaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] else { return "en0" }
+        for iface in ifaces {
+            if SCNetworkInterfaceGetInterfaceType(iface) == kSCNetworkInterfaceTypeIEEE80211 {
+                return (SCNetworkInterfaceGetBSDName(iface) as String?) ?? "en0"
+            }
+        }
+        return "en0"
+    }
+
+    func getWiFiMACAddress() -> String? {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/sbin/ifconfig")
+        p.arguments = [wifiInterfaceName()]
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = Pipe()
+        guard (try? p.run()) != nil else { return nil }
+        p.waitUntilExit()
+        let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        for line in text.components(separatedBy: "\n") {
+            let parts = line.trimmingCharacters(in: .whitespaces).components(separatedBy: " ")
+            if parts.first == "ether", parts.count >= 2 { return parts[1] }
+        }
+        return nil
+    }
+
+    // MARK: - Display wake
+
+    func wakeDisplay() {
+        var assertionID: IOPMAssertionID = 0
+        IOPMAssertionDeclareUserActivity("VolumeRemoteWake" as CFString,
+                                         kIOPMUserActiveLocal,
+                                         &assertionID)
+        let capturedID = assertionID
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) {
+            IOPMAssertionRelease(capturedID)
+        }
     }
 
     // osascript fallbacks — used when AudioObjectSetPropertyData returns non-zero

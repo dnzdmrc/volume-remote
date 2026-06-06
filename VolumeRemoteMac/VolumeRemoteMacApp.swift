@@ -1,5 +1,8 @@
 import SwiftUI
+import Combine
 import MultipeerConnectivity
+import CryptoKit
+import Security
 import VolumeRemoteShared
 import VolumeRemoteTransport
 
@@ -23,64 +26,70 @@ struct VolumeRemoteMacApp: App {
 final class AppState: ObservableObject {
     @Published var volumeState: VolumeState = VolumeState(volume: 50, muted: false)
     @Published var isConnected: Bool = false
+    @Published var pinManager = PinManager()
 
     private let handler = CommandHandler()
     private let server = MacTransportServer()
     private let dispatcher: CommandDispatcher
-    private var pendingPairingToken: String?
-    // Kept in memory only — every restart requires re-pairing.
-    // Intentional: no persistent state, no stale credentials, no Keychain permission prompt.
     private var sessionToken: String?
     private var authenticatedPeer: MCPeerID?
+    private var pendingNonce: [MCPeerID: Data] = [:]
+    private var cancellables = Set<AnyCancellable>()
 
     init() {
         PermissionManager.requestAccessibility()
         dispatcher = CommandDispatcher(handler: handler)
 
-        server.onPairingRequest = { [weak self] peer, respond in
-            guard let self else { respond(false); return }
-            Task { @MainActor [weak self] in
-                guard let self else { respond(false); return }
-                NSApplication.shared.activate(ignoringOtherApps: true)
-                let alert = NSAlert()
-                alert.messageText = "Allow \"\(peer.displayName)\" to control this Mac's volume?"
-                alert.informativeText = "The device will be able to adjust volume, control media playback, send keyboard shortcuts, and activate or quit apps on this Mac."
-                alert.addButton(withTitle: "Allow")
-                alert.addButton(withTitle: "Deny")
-                let accepted = alert.runModal() == .alertFirstButtonReturn
-                if accepted {
-                    self.pendingPairingToken = UUID().uuidString
-                }
-                respond(accepted)
-            }
+        pinManager.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        // MPC transport layer always accepts — auth happens at protocol level via PIN
+        server.onPairingRequest = { _, respond in
+            respond(true)
         }
 
         server.onPeerStateChange = { [weak self] peer, state in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isConnected = !self.server.connectedPeers.isEmpty
-                if state == .connected, let token = self.pendingPairingToken {
-                    do {
-                        try self.server.send(RemoteEnvelope(payload: .paired(sessionToken: token)), to: peer)
-                        self.sessionToken = token
-                        self.pendingPairingToken = nil
-                        self.authenticatedPeer = peer
-                    } catch {
-                        self.sessionToken = nil
-                        self.pendingPairingToken = nil
-                        self.authenticatedPeer = nil
+                if state == .connected {
+                    // Generate a fresh 32-byte nonce, store it, send pinChallenge
+                    var nonceBytes = [UInt8](repeating: 0, count: 32)
+                    _ = SecRandomCopyBytes(kSecRandomDefault, 32, &nonceBytes)
+                    let nonce = Data(nonceBytes)
+                    self.pendingNonce[peer] = nonce
+                    try? self.server.send(
+                        RemoteEnvelope(payload: .pinChallenge(nonce: nonce, macID: MacIdentity.shared.macID), protocolVersion: RemoteEnvelope.currentVersion),
+                        to: peer
+                    )
+                    // Pre-generate PIN and show panel immediately so it's visible
+                    // before iOS presents the PIN entry screen.
+                    // Closes automatically in completePairing (trusted) or on disconnect.
+                    if !self.pinManager.isLocked && (self.pinManager.currentPIN == nil || self.pinManager.isExpired) {
+                        _ = self.pinManager.generate()
+                    }
+                    PairingPanel.shared.show(pinManager: self.pinManager)
+                    // Kick unauthenticated peers after PIN expires (60 s + 5 s grace)
+                    let kickPeer = peer
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        try? await Task.sleep(nanoseconds: 65_000_000_000)
+                        guard self.authenticatedPeer != kickPeer else { return }
+                        guard self.server.connectedPeers.contains(kickPeer) else { return }
                         self.server.stop()
                         self.server.start()
                     }
                 } else if state == .notConnected {
+                    self.pendingNonce.removeValue(forKey: peer)
+                    PairingPanel.shared.close()
                     if peer == self.authenticatedPeer {
                         self.sessionToken = nil
-                        self.pendingPairingToken = nil
                         self.authenticatedPeer = nil
                     }
                     Task { @MainActor [weak self] in
                         guard let self else { return }
-                        try? await Task.sleep(nanoseconds: 300_000_000) // 300 ms — avoids tight restart loop on flapping connections
+                        try? await Task.sleep(nanoseconds: 300_000_000)
                         guard self.server.connectedPeers.isEmpty else { return }
                         self.server.stop()
                         self.server.start()
@@ -93,7 +102,7 @@ final class AppState: ObservableObject {
             guard let self else { return }
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                await self.dispatch(envelope: envelope, from: peer)
+                await self.handleIncoming(envelope: envelope, from: peer)
             }
         }
 
@@ -109,12 +118,108 @@ final class AppState: ObservableObject {
         }
     }
 
+    func unpairAll() {
+        TrustedDeviceStore.shared.removeAll()
+        pinManager.reset()
+        PairingPanel.shared.close()
+        sessionToken = nil
+        authenticatedPeer = nil
+        server.stop()
+        server.start()
+    }
+
+    // MARK: - PIN handling
+
+    private func handleIncoming(envelope: RemoteEnvelope, from peer: MCPeerID) async {
+        if case .pinSubmit(let pin, let deviceID, let deviceName, let response) = envelope.payload {
+            handlePinSubmit(pin: pin, deviceID: deviceID, deviceName: deviceName, response: response, peer: peer)
+            return
+        }
+        await dispatch(envelope: envelope, from: peer)
+    }
+
+    private func handlePinSubmit(pin: String, deviceID: UUID, deviceName: String, response: Data, peer: MCPeerID) {
+        if TrustedDeviceStore.shared.isTrusted(deviceID), pin.isEmpty {
+            // Trusted device doing silent HMAC re-auth
+            let storedSecret = TrustedDeviceStore.shared.device(for: deviceID)?.sharedSecret ?? Data()
+            if !storedSecret.isEmpty, let nonce = pendingNonce[peer] {
+                let key = SymmetricKey(data: storedSecret)
+                if HMAC<SHA256>.isValidAuthenticationCode(response, authenticating: nonce, using: key) {
+                    completePairing(peer: peer, deviceID: deviceID, deviceName: deviceName)
+                } else {
+                    // Secrets out of sync — tell iOS to drop its secret and re-pair with PIN
+                    if pinManager.currentPIN == nil || pinManager.isExpired {
+                        pinManager.displayDeviceName = deviceName
+                        _ = pinManager.generate()
+                    }
+                    try? server.send(RemoteEnvelope(payload: .pinResyncRequired, protocolVersion: RemoteEnvelope.currentVersion), to: peer)
+                    PairingPanel.shared.show(pinManager: pinManager)
+                }
+                return
+            }
+            // Empty secret (stale entry) — fall through to PIN path below
+        }
+        PairingPanel.shared.show(pinManager: pinManager)
+        if pin.isEmpty {
+            // Unrecognised device doing silent auth — generate/refresh PIN then tell iOS to resync
+            if pinManager.currentPIN == nil || pinManager.isExpired {
+                pinManager.displayDeviceName = deviceName
+                _ = pinManager.generate()
+            }
+            try? server.send(
+                RemoteEnvelope(payload: .pinResyncRequired, protocolVersion: RemoteEnvelope.currentVersion),
+                to: peer
+            )
+        } else if pinManager.validate(pin) {
+            TrustedDeviceStore.shared.add(TrustedDevice(deviceID: deviceID, deviceName: deviceName, pairedAt: Date()))
+            completePairing(peer: peer, deviceID: deviceID, deviceName: deviceName)
+        } else if pinManager.isLocked {
+            try? server.send(RemoteEnvelope(payload: .pinLocked, protocolVersion: RemoteEnvelope.currentVersion), to: peer)
+        } else {
+            try? server.send(RemoteEnvelope(payload: .pinRejected(attemptsRemaining: pinManager.attemptsLeft), protocolVersion: RemoteEnvelope.currentVersion), to: peer)
+        }
+    }
+
+    private func completePairing(peer: MCPeerID, deviceID: UUID, deviceName: String) {
+        PairingPanel.shared.close()
+        let token = UUID().uuidString
+        sessionToken = token
+        authenticatedPeer = peer
+        let newSecret = SymmetricKey(size: .bits256)
+        let secretData = newSecret.withUnsafeBytes { Data($0) }
+        do {
+            let mac = handler.getWiFiMACAddress()
+            // Send macInfo FIRST so iOS has macID before saving TrustedMac
+            try server.send(
+                RemoteEnvelope(
+                    payload: .macInfo(MacInfoPayload(wifiMACAddress: mac, macID: MacIdentity.shared.macID)),
+                    protocolVersion: RemoteEnvelope.currentVersion
+                ),
+                to: peer
+            )
+            try server.send(
+                RemoteEnvelope(payload: .pinAccepted(deviceSecret: secretData), protocolVersion: RemoteEnvelope.currentVersion),
+                to: peer
+            )
+            try server.send(
+                RemoteEnvelope(payload: .paired(sessionToken: token), protocolVersion: RemoteEnvelope.currentVersion),
+                to: peer
+            )
+            TrustedDeviceStore.shared.updateSecret(secretData, for: deviceID)
+            TrustedDeviceStore.shared.updateMAC(mac, for: deviceID)
+        } catch {
+            sessionToken = nil
+            authenticatedPeer = nil
+            server.stop()
+            server.start()
+        }
+    }
+
+    // MARK: - Command dispatch
+
     private func dispatch(envelope: RemoteEnvelope, from peer: MCPeerID) async {
-        // Not paired yet — silent drop (don't reveal the app is reachable)
         guard let token = sessionToken else { return }
-        // No token provided — silent drop (backward compat + no info leak)
         guard envelope.sessionToken != nil else { return }
-        // Paired but wrong token — fast failure so iOS doesn't wait 8 s for timeout
         guard envelope.sessionToken == token else {
             let errPayload = RemoteEnvelope.Payload.error(RemoteError(commandId: envelope.id, message: "Unauthorized"))
             do {
@@ -134,4 +239,3 @@ final class AppState: ObservableObject {
         }
     }
 }
-

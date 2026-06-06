@@ -67,4 +67,5 @@ final class MockRemoteController: RemoteControlling {
     func cursorRightClick() async throws {}
     func cursorScroll(dy: Float) async throws {}
     func typeText(_ text: String) async throws {}
+    func wakeDisplay() async throws {}
 }

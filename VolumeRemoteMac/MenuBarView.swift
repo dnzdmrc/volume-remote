@@ -32,11 +32,19 @@ struct MenuBarView: View {
 
         Divider()
 
+        pinSection
+
+        Divider()
+
         Toggle("Start at Login", isOn: $startAtLogin)
             .onChange(of: startAtLogin) { _, newValue in
                 guard !isRollingBack else { isRollingBack = false; return }
                 setLoginItem(enabled: newValue)
             }
+
+        Button("Unpair All Devices") {
+            appState.unpairAll()
+        }
 
         Divider()
 
@@ -44,6 +52,29 @@ struct MenuBarView: View {
             NSApplication.shared.terminate(nil)
         }
         .keyboardShortcut("q")
+    }
+
+    @ViewBuilder
+    private var pinSection: some View {
+        if appState.pinManager.isLocked {
+            Button("PIN Locked — Tap to Reset") {
+                appState.pinManager.reset()
+            }
+            .foregroundColor(.orange)
+        } else if let pin = appState.pinManager.currentPIN, !appState.pinManager.isExpired {
+            HStack(spacing: 6) {
+                Image(systemName: "key.fill")
+                    .foregroundColor(.yellow)
+                Text("PIN: \(pin)")
+                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .foregroundColor(.primary)
+            }
+            .padding(.horizontal, 8)
+        } else {
+            Button("Generate Pairing PIN") {
+                _ = appState.pinManager.generate()
+            }
+        }
     }
 
     private func setLoginItem(enabled: Bool) {

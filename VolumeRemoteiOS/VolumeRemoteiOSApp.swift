@@ -9,6 +9,15 @@ struct VolumeRemoteiOSApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView(remoteVM: appState.remoteVM, settingsVM: appState.settingsVM, deckVM: appState.deckVM, trackpadVM: appState.trackpadVM)
+                .fullScreenCover(isPresented: Binding(
+                    get: { appState.needsPairingUI },
+                    set: { _ in }
+                )) {
+                    PairingView(state: appState.pairingState) { pin in
+                        appState.submitPIN(pin)
+                    }
+                    .environment(theme)
+                }
                 .environment(theme)
                 .preferredColorScheme(theme.colorScheme)
                 .onReceive(
@@ -41,7 +50,10 @@ struct MainTabView: View {
 
     var body: some View {
         TabView {
-            RemoteView(vm: remoteVM)
+            RemoteView(vm: remoteVM, mirrorMode: Binding(
+                get: { settingsVM.mirrorMode },
+                set: { settingsVM.mirrorMode = $0 }
+            ))
                 .tabItem { Label("Remote", systemImage: "tv.remote.fill") }
                 .tag(0)
 
