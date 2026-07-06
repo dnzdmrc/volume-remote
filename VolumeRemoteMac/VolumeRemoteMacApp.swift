@@ -34,6 +34,7 @@ final class AppState: ObservableObject {
     private var sessionToken: String?
     private var authenticatedPeer: MCPeerID?
     private var pendingNonce: [MCPeerID: Data] = [:]
+    private var lastPairingActivity: [MCPeerID: Date] = [:]
     private var cancellables = Set<AnyCancellable>()
 
     init() {
@@ -59,6 +60,7 @@ final class AppState: ObservableObject {
                     _ = SecRandomCopyBytes(kSecRandomDefault, 32, &nonceBytes)
                     let nonce = Data(nonceBytes)
                     self.pendingNonce[peer] = nonce
+                    self.lastPairingActivity[peer] = Date()
                     try? self.server.send(
                         RemoteEnvelope(payload: .pinChallenge(nonce: nonce, macID: MacIdentity.shared.macID), protocolVersion: RemoteEnvelope.currentVersion),
                         to: peer
@@ -70,18 +72,31 @@ final class AppState: ObservableObject {
                         _ = self.pinManager.generate()
                     }
                     PairingPanel.shared.show(pinManager: self.pinManager)
-                    // Kick unauthenticated peers after PIN expires (60 s + 5 s grace)
+                    // Kick unauthenticated peers, but only once pairing has been idle
+                    // for a full window (60 s PIN lifetime + 5 s grace). A peer that is
+                    // still typing/submitting a PIN keeps the session alive — restarting
+                    // the server mid-submit strands the iOS pairing sheet.
                     let kickPeer = peer
                     Task { @MainActor [weak self] in
-                        guard let self else { return }
-                        try? await Task.sleep(nanoseconds: 65_000_000_000)
-                        guard self.authenticatedPeer != kickPeer else { return }
-                        guard self.server.connectedPeers.contains(kickPeer) else { return }
-                        self.server.stop()
-                        self.server.start()
+                        while true {
+                            try? await Task.sleep(nanoseconds: 65_000_000_000)
+                            guard let self else { return }
+                            guard self.authenticatedPeer != kickPeer else { return }
+                            guard self.server.connectedPeers.contains(kickPeer) else { return }
+                            guard PairingKickPolicy.shouldKick(
+                                lastActivity: self.lastPairingActivity[kickPeer],
+                                now: Date(),
+                                idleWindow: 65
+                            ) else { continue }
+                            self.lastPairingActivity.removeValue(forKey: kickPeer)
+                            self.server.stop()
+                            self.server.start()
+                            return
+                        }
                     }
                 } else if state == .notConnected {
                     self.pendingNonce.removeValue(forKey: peer)
+                    self.lastPairingActivity.removeValue(forKey: peer)
                     PairingPanel.shared.close()
                     if peer == self.authenticatedPeer {
                         self.sessionToken = nil
@@ -124,6 +139,7 @@ final class AppState: ObservableObject {
         PairingPanel.shared.close()
         sessionToken = nil
         authenticatedPeer = nil
+        lastPairingActivity.removeAll()
         server.stop()
         server.start()
     }
@@ -139,6 +155,7 @@ final class AppState: ObservableObject {
     }
 
     private func handlePinSubmit(pin: String, deviceID: UUID, deviceName: String, response: Data, peer: MCPeerID) {
+        lastPairingActivity[peer] = Date()
         if TrustedDeviceStore.shared.isTrusted(deviceID), pin.isEmpty {
             // Trusted device doing silent HMAC re-auth
             let storedSecret = TrustedDeviceStore.shared.device(for: deviceID)?.sharedSecret ?? Data()

@@ -5,6 +5,7 @@ struct PinEntryView: View {
     let macName: String
     let attemptsLeft: Int?     // nil = no error yet; 0 = locked implied by isLocked
     let isLocked: Bool
+    var timedOut: Bool = false
     let onSubmit: (String) -> Void
 
     @State private var digits: [String] = ["", "", "", ""]
@@ -52,6 +53,12 @@ struct PinEntryView: View {
                 // Status / error
                 if isLocked {
                     Text("Too many attempts. Tap the Mac menu bar icon to reset.")
+                        .font(.system(size: 14, design: ds.fontDesign))
+                        .foregroundStyle(ds.danger)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                } else if timedOut {
+                    Text("The Mac didn't respond — check the PIN on its screen and try again")
                         .font(.system(size: 14, design: ds.fontDesign))
                         .foregroundStyle(ds.danger)
                         .multilineTextAlignment(.center)

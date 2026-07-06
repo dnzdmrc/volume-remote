@@ -25,6 +25,16 @@ struct PairingView: View {
             )
             .environment(ds)
 
+        case .pinTimeout(let macName):
+            PinEntryView(
+                macName: macName,
+                attemptsLeft: nil,
+                isLocked: false,
+                timedOut: true,
+                onSubmit: onSubmit
+            )
+            .environment(ds)
+
         case .pinLocked(let macName):
             PinEntryView(
                 macName: macName,
