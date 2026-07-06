@@ -13,10 +13,10 @@ final class TrackpadViewModel: ObservableObject {
     @Published var dotVisible: Bool = false
     @Published var errorBanner: ErrorBanner?
 
-    private let remote: any RemoteControlling
+    private let remote: any TrackpadControlling & SystemControlling
 
 
-    init(remote: any RemoteControlling) {
+    init(remote: any TrackpadControlling & SystemControlling) {
         self.remote = remote
     }
 
