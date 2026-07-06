@@ -204,7 +204,11 @@ final class iOSAppState: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
                 guard !Task.isCancelled else { return }
-                guard let self, self.controller.client.connectedPeer != nil else { continue }
+                // Separate guards: if self is gone the task must end, not spin forever.
+                // The strong ref taken here is scoped to this iteration — released
+                // before the next sleep, so the loop never keeps self alive.
+                guard let self else { return }
+                guard self.controller.client.connectedPeer != nil else { continue }
                 if let state = try? await self.controller.volumeGet() {
                     self.applyStateAndUpdateWidget(state)
                 }
