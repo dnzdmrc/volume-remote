@@ -44,6 +44,20 @@ public enum AppTarget: String, Codable, Sendable, CaseIterable {
 }
 
 public struct RemoteEnvelope: Codable, Sendable {
+    /// Wire protocol version history:
+    ///
+    /// | Version | Introduced |
+    /// |---------|------------|
+    /// | 1    | Envelope versioning; baseline commands (volume get/set/adjust/mute, media play/pause/toggle, ping) |
+    /// | 2    | diagnosticsGet / diagnosticsReport |
+    /// | 3    | keyCode, runningAppsGet, appActivate, appQuit |
+    /// | 4    | appLaunch |
+    /// | 5    | Trackpad: cursorMove, cursorLeftClick, cursorRightClick, cursorScroll, typeText |
+    /// | 6    | mediaRewindTen, mediaForwardTen |
+    /// | 7    | wakeDisplay |
+    /// | 8–10 | Reserved during PIN pairing development — the commit that added macInfo and the
+    ///          pinChallenge/pinSubmit/pinAccepted/pinRejected/pinLocked/pinResyncRequired payloads
+    ///          bumped 6→10 in one step; no command gates above 7 |
     public static let currentVersion = 10
 
     public let id: UUID
