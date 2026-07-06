@@ -74,15 +74,26 @@ public final class MacTransportServer: NSObject {
         session?.connectedPeers ?? []
     }
 
+    private var pendingRestart: DispatchWorkItem?
+
     /// Tear down and re-advertise. `stop()` hands the old session to a
     /// background queue to disconnect; the delay keeps the new session from
     /// being brought up while that teardown is still in flight. Callers that
     /// have already debounced (e.g. the disconnect handler) pass 0.
+    ///
+    /// Re-entrant calls cancel the previously scheduled start, and the work
+    /// item stops again before starting — otherwise two overlapping restarts
+    /// could each bring up a session, orphaning the first advertiser with its
+    /// delegate still wired.
     public func restart(after delay: TimeInterval = 0.3) {
+        pendingRestart?.cancel()
         stop()
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, delay)) { [weak self] in
+        let work = DispatchWorkItem { [weak self] in
+            self?.stop()
             self?.start()
         }
+        pendingRestart = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, delay), execute: work)
     }
 
     public func send(_ envelope: RemoteEnvelope, to peer: MCPeerID, reliable: Bool = true) throws {
