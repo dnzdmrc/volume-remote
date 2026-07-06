@@ -59,7 +59,7 @@ struct SettingsView: View {
                     .foregroundColor(ds.fg2)
                 HStack(spacing: 0) {
                     ForEach(CutePalette.allCases, id: \.rawValue) { palette in
-                        // TODO: replace with CuteComponents CutePaletteSwatch (Phase F)
+                        // TODO: replace with CutePaletteSwatch from CuteComponents
                         Button {
                             withAnimation(ds.springAnimation) { ds.cutePalette = palette }
                         } label: {
@@ -123,7 +123,7 @@ struct SettingsView: View {
                 }
             }
         }
-        // TODO: replace with .cuteCard(fill:ink:radius:) from CuteComponents (Phase F)
+        // TODO: replace with .cuteCard(fill:ink:radius:) from CuteComponents
         .padding(16)
         .background(ds.surface)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -198,7 +198,6 @@ struct SettingsView: View {
         }
     }
 
-    // TODO: C3 PhoneVolumeMonitor will observe vm.mirrorMode and start/stop monitoring
     private var mirrorToggleCard: some View {
         HStack(spacing: 14) {
             ZStack {
@@ -294,7 +293,7 @@ struct SettingsView: View {
         }) {
             HStack(spacing: 14) {
                 if ds.cuteMode {
-                    // TODO: replace with MascotView from CuteComponents (Phase F)
+                    // TODO: replace with MascotView from CuteComponents
                     Text("✿")
                         .font(.system(size: 48))
                 } else {
@@ -422,7 +421,7 @@ struct SettingsView: View {
     }
 
     private var collectButton: some View {
-        // TODO: replace cute branch with StickerButtonStyle from CuteComponents (Phase F)
+        // TODO: replace cute branch with StickerButtonStyle from CuteComponents
         Group {
             if ds.cuteMode {
                 Button {
