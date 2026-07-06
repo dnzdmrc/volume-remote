@@ -6,7 +6,7 @@ import VolumeRemoteViewModel
 import WidgetKit
 import os
 
-let lifecycleLog = Logger(subsystem: "com.volumeremote.debug", category: "lifecycle")
+private let lifecycleLog = Logger(subsystem: "com.volumeremote.debug", category: "lifecycle")
 
 @MainActor
 final class iOSAppState: ObservableObject {
