@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import os
 import VolumeRemoteShared
 
 struct TrustedDevice: Codable {
@@ -37,8 +38,15 @@ final class TrustedDeviceStore {
 
     private let service = "com.volumeremote.trusted-devices"
     private let account = "devices"
+    private let log = Logger(subsystem: "com.volumeremote", category: "TrustedDeviceStore")
+
+    /// In-memory copy of the Keychain blob. Every read used to hit the
+    /// Keychain (5–6 times per pairing event, on the main actor); now only
+    /// the first read and each write do.
+    private var cache: [TrustedDevice]?
 
     private func load() -> [TrustedDevice] {
+        if let cache { return cache }
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
@@ -48,23 +56,46 @@ final class TrustedDeviceStore {
         ]
         var result: AnyObject?
         guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return [] }
-        return (try? JSONDecoder().decode([TrustedDevice].self, from: data)) ?? []
+              let data = result as? Data else {
+            cache = []
+            return []
+        }
+        let devices = (try? JSONDecoder().decode([TrustedDevice].self, from: data)) ?? []
+        cache = devices
+        return devices
     }
 
     private func save(_ devices: [TrustedDevice]) {
-        guard let data = try? JSONEncoder().encode(devices) else { return }
+        cache = devices
+        let data: Data
+        do {
+            data = try JSONEncoder().encode(devices)
+        } catch {
+            // Losing this write silently would leave a stale trust store that
+            // wins on next launch — make the failure loud.
+            log.fault("trust store encode failed: \(error.localizedDescription)")
+            return
+        }
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
             kSecAttrAccount: account,
         ]
         let update: [CFString: Any] = [kSecValueData: data]
-        if SecItemUpdate(query as CFDictionary, update as CFDictionary) == errSecItemNotFound {
+        let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        switch status {
+        case errSecSuccess:
+            break
+        case errSecItemNotFound:
             var add = query
             add[kSecValueData] = data
             add[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-            _ = SecItemAdd(add as CFDictionary, nil)
+            let addStatus = SecItemAdd(add as CFDictionary, nil)
+            if addStatus != errSecSuccess {
+                log.fault("trust store SecItemAdd failed: \(addStatus)")
+            }
+        default:
+            log.fault("trust store SecItemUpdate failed: \(status)")
         }
     }
 
@@ -98,6 +129,7 @@ final class TrustedDeviceStore {
     }
 
     func removeAll() {
+        cache = []
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
