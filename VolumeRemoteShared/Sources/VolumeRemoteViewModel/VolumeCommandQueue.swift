@@ -2,14 +2,14 @@ actor VolumeCommandQueue {
     private var pending: Int?
     private var flushing = false
 
-    func enqueue(_ value: Int, via remote: any RemoteControlling) {
+    func enqueue(_ value: Int, via remote: any VolumeControlling) {
         pending = value
         guard !flushing else { return }
         flushing = true
         Task { await self.flush(via: remote) }
     }
 
-    private func flush(via remote: any RemoteControlling) async {
+    private func flush(via remote: any VolumeControlling) async {
         while let value = pending {
             pending = nil
             do {

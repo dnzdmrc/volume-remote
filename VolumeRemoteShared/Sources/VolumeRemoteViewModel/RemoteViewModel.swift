@@ -25,9 +25,9 @@ public final class RemoteViewModel: ObservableObject {
 
     private var holdTask: Task<Void, Never>?
     private let cmdQueue = VolumeCommandQueue()
-    private let remote: any RemoteControlling
+    private let remote: any VolumeControlling & MediaControlling & SystemControlling
 
-    public init(remote: any RemoteControlling) {
+    public init(remote: any VolumeControlling & MediaControlling & SystemControlling) {
         self.remote = remote
         volume = 50
         muted = false
