@@ -12,6 +12,7 @@ final class iOSAppState: ObservableObject {
         case pinRequired(macName: String)
         case pinRejected(macName: String, attemptsRemaining: Int)
         case pinLocked(macName: String)
+        case pinTimeout(macName: String)
         case paired
     }
 
@@ -106,6 +107,12 @@ final class iOSAppState: ObservableObject {
             guard let self else { return }
             guard self.controller.sessionToken == nil, self.pairingState != .paired else { return }
             self.pairingState = .pinLocked(macName: macName)
+        }
+
+        ctrl.onPinResponseTimeout = { [weak self] macName in
+            guard let self else { return }
+            guard self.controller.sessionToken == nil, self.pairingState != .paired else { return }
+            self.pairingState = .pinTimeout(macName: macName)
         }
 
         bgAudio.start()
@@ -249,7 +256,7 @@ final class iOSAppState: ObservableObject {
 
     var needsPairingUI: Bool {
         switch pairingState {
-        case .pinRequired, .pinRejected, .pinLocked: return true
+        case .pinRequired, .pinRejected, .pinLocked, .pinTimeout: return true
         default: return false
         }
     }
