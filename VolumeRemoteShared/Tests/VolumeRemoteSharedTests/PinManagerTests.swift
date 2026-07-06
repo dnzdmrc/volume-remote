@@ -3,7 +3,7 @@ import Testing
 @testable import VolumeRemoteShared
 
 @Suite @MainActor struct PinManagerTests {
-    private static let epoch = Date(timeIntervalSince1970: 1_000_000)
+    private nonisolated static let epoch = Date(timeIntervalSince1970: 1_000_000)
 
     private func makeManager(startingAt date: Date = epoch) -> PinManager {
         let manager = PinManager()
