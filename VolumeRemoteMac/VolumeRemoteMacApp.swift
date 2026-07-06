@@ -198,6 +198,10 @@ final class AppState: ObservableObject {
     }
 
     private func completePairing(peer: MCPeerID, deviceID: UUID, deviceName: String) {
+        // Consume the challenge nonce — each nonce authenticates exactly once.
+        // Leaving it in place would let the (already authenticated) peer replay
+        // its pinSubmit and re-trigger pairing, invalidating the live session.
+        pendingNonce.removeValue(forKey: peer)
         PairingPanel.shared.close()
         let token = UUID().uuidString
         sessionToken = token
