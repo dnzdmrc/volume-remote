@@ -380,6 +380,9 @@
 				Base,
 			);
 			mainGroup = ROOT0001;
+			packageReferences = (
+				PKG0001 /* XCLocalSwiftPackageReference "VolumeRemoteShared" */,
+			);
 			productRefGroup = ROOT0003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
