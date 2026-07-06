@@ -104,6 +104,8 @@ On the Mac, volume goes through CoreAudio HAL — `AudioObjectSetPropertyData` o
 
 Hold buttons ramp volume continuously by firing `volumeAdjust(delta:)` on a timer — the delta is applied server-side from current state each tick, so rapid commands don't drift if a packet is delayed. An actor-backed command queue serialises concurrent sends.
 
+The whole project has zero third-party dependencies — transport, crypto (CryptoKit HMAC + Keychain), UI, and widgets are all built on Apple frameworks alone.
+
 ## Architecture
 
 ```
@@ -124,15 +126,32 @@ Hold buttons ramp volume continuously by firing `volumeAdjust(delta:)` on a time
 
 **Pairing & session-token flow:**
 
+The MPC transport auto-accepts invitations — authentication happens at the protocol level, via a PIN challenge. First pairing:
+
 ```
 iOS                                        Mac
- │  MPC invite ──────────────────────────► │  NSAlert → user accepts
- │  .connected (MPC) ◄───────────────────  │  generates UUID sessionToken
- │  envelope(.paired, token: T) ◄────────  │  sends token to iOS
+ │  MPC invite ──────────────────────────► │  MPC layer auto-accepts
+ │  .pinChallenge(nonce, macID) ◄────────  │  32-byte random nonce; shows 4-digit
+ │                                         │  PIN panel (60 s expiry, 3 attempts)
+ │  user types the PIN shown on the Mac    │
+ │  .pinSubmit(pin, deviceID) ───────────► │  validates PIN (single-use)
+ │  .macInfo(wifiMAC, macID) ◄───────────  │
+ │  .pinAccepted(deviceSecret) ◄─────────  │  fresh 256-bit shared secret
+ │  .paired(sessionToken: T) ◄───────────  │  device added to trust store
  │  (all commands carry token T) ─────────►│  CommandDispatcher validates T
 ```
 
-The Mac generates the token and pushes it to iOS — iOS never initiates the `.paired` exchange. The session token is in-memory only; every app restart requires a new pairing handshake by design. `pairingInFlight` is guarded with `NSLock` so simultaneous invitations from two peers can't race.
+Once trusted, reconnects are silent — no PIN:
+
+```
+iOS                                        Mac
+ │  MPC invite ──────────────────────────► │  MPC layer auto-accepts
+ │  .pinChallenge(nonce, macID) ◄────────  │  fresh 32-byte nonce
+ │  .pinSubmit("", HMAC(secret, nonce)) ──►│  verifies HMAC-SHA256 against the
+ │  .macInfo / .pinAccepted / .paired ◄──  │  stored secret; rotates it, pairs
+```
+
+The session token is per-session and in-memory — discarded on disconnect or app restart. Device trust persists: every successful pairing issues a fresh 256-bit shared secret, stored in the Keychain on both devices (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`) and used for the silent HMAC-SHA256 challenge-response on the next connect. A PIN is only needed for the first pairing, after "Unpair All Devices", after a PIN lockout, or when secrets drift out of sync (the Mac replies `.pinResyncRequired` and iOS falls back to PIN entry). A wrong PIN returns `.pinRejected(attemptsRemaining)`; three failures lock pairing (`.pinLocked`) until it is reset from the Mac menu bar. Peers that fail to authenticate within ~65 s are kicked. `pairingInFlight` is guarded with `NSLock` so simultaneous invitations from two peers can't race.
 
 ## Layout
 
@@ -177,7 +196,7 @@ AWDL (the peer-discovery layer under MultipeerConnectivity) requires both Wi-Fi 
 | Mac never appears in the iPhone scan | Enable Bluetooth on Mac; check Wi-Fi is on (not Ethernet-only mode) |
 | "Nearby devices" permission denied on Mac | System Settings → Privacy & Security → Local Network → enable VolumeRemote |
 | Connection drops immediately | Both devices must stay on the same AWDL channel — toggling Airplane Mode off and back on can reset a stuck radio state |
-| App appears in menu bar but won't pair | Quit and relaunch the Mac app; token state is in-memory only, restart is the reset |
+| App appears in menu bar but won't pair | Check the menu bar: if it shows "PIN Locked — Tap to Reset" (3 wrong attempts), reset it there. The PIN expires after 60 s — "Generate Pairing PIN" issues a fresh one. "Unpair All Devices" clears the trust store for a clean re-pair |
 
 ### Local Network permission (macOS)
 

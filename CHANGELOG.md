@@ -5,10 +5,30 @@ All notable changes to VolumeRemote are documented here.
 ## [Unreleased]
 
 ### Added
+- PIN pairing (replaces the 1.0.0 `NSAlert` confirmation dialog) — MPC layer auto-accepts invitations, authentication moved to the protocol level: 4-digit PIN shown on the Mac (60 s expiry, single-use, 3 attempts then lockout with menu-bar reset), floating pairing panel, stable Mac identity (`MacIdentity`), unauthenticated peers kicked after ~65 s
+- Silent re-auth for trusted devices — per-device 256-bit shared secret (rotated on every successful pairing, Keychain on both sides) answers a fresh 32-byte nonce challenge with HMAC-SHA256; `.pinResyncRequired` recovery path when secrets drift out of sync
+- Trust stores — `TrustedDeviceStore` (Mac) and `PairingManager` per-Mac store (iOS), Keychain-backed with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`; "Unpair All Devices" menu item revokes everything
+- Trackpad tab — cursor movement, two-finger scroll, left/right click, text typing from the iPhone
+- Deck tab — app launcher (`AppChipsGrid`), running-apps navigator with activate/quit (`AppNavigatorCard`, `DeckViewModel`), keyboard shortcuts (Mission Control, Spotlight, screenshot, lock screen, force quit, …)
+- Widget extension — 6 widget types sharing state via an App Group; pending-command store queues widget taps and drains them on next connect
+- TabView shell — Remote, Trackpad, Deck, Settings tabs
+- `BGAudioKeepalive` — silent AudioQueue keeps the MPC session alive while the iPhone app is backgrounded
+- `PhoneVolumeMonitor` — mirror mode maps the iPhone's physical volume buttons to Mac volume
+- `SettingsView` / `SettingsViewModel` — appearance, mirror toggle, diagnostics cards backed by a `diagnosticsGet` protocol command
+- Cute Mode — pastel aesthetic layer over the same component tree (`CuteComponents`, VolumeRing variants): 5 palettes × 3 dial styles × 2 fonts
+- Wake-on-LAN + `wakeDisplay` — the Mac shares its Wi-Fi MAC address with paired devices; the iPhone can send a magic packet and wake the display remotely
+- Mac `PermissionManager` — Accessibility permission check + request on launch
+- Per-command protocol versioning — each command gates on the protocol version it needs (diagnostics v2, deck v3, `appLaunch` v4)
 - `AppTheme` — `@Observable` class for dynamic theming; 3 skins (Arctic/Ember/Sand), 5 CutePalette variants, 3 dial styles, cached color tokens, typography + shape + animation tokens
 - `MockRemoteController` — stub `RemoteControlling` implementation for SwiftUI Previews; lives in `VolumeRemoteiOS/Mock/`
 - `Color(hex:)` initializer on `SwiftUI.Color` — hex-string extension used by AppTheme
 - AppTheme injected at app root — `.environment(theme)` + `.preferredColorScheme(theme.colorScheme)` in `VolumeRemoteiOSApp`
+
+### Fixed
+- osascript pipe is now drained concurrently, preventing large output (>64 KB) from stalling the child process
+- `appLaunch` gated at protocol v4 for version safety
+- CFString passed directly to `CFNotificationCenterAddObserver`
+- `PermissionManager` called from `AppState.init` — `.task` is unavailable on `Scene`
 
 ## [1.0.0] — 2026-06-04
 
@@ -24,7 +44,6 @@ All notable changes to VolumeRemote are documented here.
 - `VolumeCommandQueue` actor — serialises hold-loop volume sends; coalesces to latest value
 - `withTaskCancellationHandler` on `sendAndWait` — continuation no longer leaks until timeout on cancellation
 - `withTaskCancellationHandler` on `runOsascript` — process terminates on task cancellation; double-resume guard prevents crash
-- Pipe-drain via `readabilityHandler` in `runOsascript` — prevents >64 KB output from hanging the child process
 - 40 unit tests across 9 suites in `VolumeRemoteShared/Tests/`
 - GitHub Actions CI workflow — builds both targets and runs `swift test`
 - Architecture diagram and pairing sequence in README
