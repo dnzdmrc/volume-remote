@@ -29,7 +29,6 @@
 		BB003B /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0024 /* SettingsViewModel.swift */; };
 		BB003C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0025 /* SettingsView.swift */; };
 		BB003D /* PhoneVolumeMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0026 /* PhoneVolumeMonitor.swift */; };
-		BB003E /* BGAudioKeepalive.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0027 /* BGAudioKeepalive.swift */; };
 		BB003F /* DeckViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0028 /* DeckViewModel.swift */; };
 		BB004A /* AppChipsGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0029 /* AppChipsGrid.swift */; };
 		BB004B /* AppNavigatorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB002A /* AppNavigatorCard.swift */; };
@@ -91,7 +90,6 @@
 		BB0024 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		BB0025 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		BB0026 /* PhoneVolumeMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneVolumeMonitor.swift; sourceTree = "<group>"; };
-		BB0027 /* BGAudioKeepalive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BGAudioKeepalive.swift; sourceTree = "<group>"; };
 		BB0028 /* DeckViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckViewModel.swift; sourceTree = "<group>"; };
 		BB0029 /* AppChipsGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppChipsGrid.swift; sourceTree = "<group>"; };
 		BB002A /* AppNavigatorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigatorCard.swift; sourceTree = "<group>"; };
@@ -219,7 +217,6 @@
 				BB0024 /* SettingsViewModel.swift */,
 				BB0025 /* SettingsView.swift */,
 				BB0026 /* PhoneVolumeMonitor.swift */,
-				BB0027 /* BGAudioKeepalive.swift */,
 				BB0028 /* DeckViewModel.swift */,
 				BB0029 /* AppChipsGrid.swift */,
 				BB002A /* AppNavigatorCard.swift */,
@@ -487,7 +484,6 @@
 				BB003B /* SettingsViewModel.swift in Sources */,
 				BB003C /* SettingsView.swift in Sources */,
 				BB003D /* PhoneVolumeMonitor.swift in Sources */,
-				BB003E /* BGAudioKeepalive.swift in Sources */,
 				BB003F /* DeckViewModel.swift in Sources */,
 				BB004A /* AppChipsGrid.swift in Sources */,
 				BB004B /* AppNavigatorCard.swift in Sources */,
