@@ -186,11 +186,33 @@ private final class MockStore: TrustedDeviceStoring {
         let first = submit()
         #expect(establishedEffect(in: first) != nil)
 
+        // The host would call updateSecret after the paired handshake; keep the
+        // secret non-empty so the replay reaches the nonce guard rather than
+        // falling through on the empty-secret stale-entry path.
+        store.secrets[Self.deviceID] = secret
+
         // Same HMAC again: the nonce was consumed, so this must NOT mint a
         // second session or rotate the secret.
         let replay = submit()
         #expect(establishedEffect(in: replay) == nil)
         #expect(coordinator.sessionToken == "token-1")
+    }
+
+    @Test func trustedDeviceWithoutOutstandingChallengeGetsResync() {
+        let coordinator = makeCoordinator()
+        let secret = Data(repeating: 0x11, count: 32)
+        store.secrets[Self.deviceID] = secret
+        _ = challengeNonce(coordinator, peer: "iphone")
+        coordinator.peerDisconnected("iphone") // clears the pending nonce
+
+        // Valid secret but no live challenge to answer — must resync, not crash
+        // or silently accept.
+        let effects = coordinator.handlePinSubmit(
+            pin: "", deviceID: Self.deviceID, deviceName: "iPhone", response: Data(repeating: 0, count: 32), peer: "iphone"
+        )
+
+        #expect(coordinator.sessionToken == nil)
+        #expect(containsSend(effects) { if case .pinResyncRequired = $0 { return true }; return false })
     }
 
     private func makeReplay(_ coordinator: PairingCoordinator<String>, mac: Data) -> [PairingEffect] {
