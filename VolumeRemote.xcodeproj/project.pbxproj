@@ -575,7 +575,6 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteiOS/VolumeRemoteiOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 4X2K6CX3QD;
 				INFOPLIST_FILE = VolumeRemoteiOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -599,7 +598,6 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteiOS/VolumeRemoteiOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 4X2K6CX3QD;
 				INFOPLIST_FILE = VolumeRemoteiOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -622,7 +620,6 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteWidgets/VolumeRemoteWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 4X2K6CX3QD;
 				INFOPLIST_FILE = VolumeRemoteWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -647,7 +644,6 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteWidgets/VolumeRemoteWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 4X2K6CX3QD;
 				INFOPLIST_FILE = VolumeRemoteWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
