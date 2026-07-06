@@ -15,7 +15,13 @@ public final class RemoteViewModel: ObservableObject {
     public var onReconnect: (() -> Void)?
 
     public var resolveStoredMACAddress: (() -> String?)? = nil
-    public var storedMACAddress: String? { resolveStoredMACAddress?() }
+    // Cached — resolution hits the Keychain, far too slow to run on every
+    // SwiftUI body evaluation. Refresh at the points where it can change.
+    @Published public private(set) var storedMACAddress: String? = nil
+
+    public func refreshStoredMACAddress() {
+        storedMACAddress = resolveStoredMACAddress?()
+    }
 
     private var holdTask: Task<Void, Never>?
     private let cmdQueue = VolumeCommandQueue()
