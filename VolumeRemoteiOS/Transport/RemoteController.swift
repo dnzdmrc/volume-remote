@@ -14,6 +14,7 @@ final class RemoteController: NSObject, RemoteControlling {
     var onPinAccepted: (() -> Void)?
     var onPinRejected: ((_ macName: String, _ attemptsRemaining: Int) -> Void)?
     var onPinLocked: ((_ macName: String) -> Void)?
+    var onPinResponseTimeout: ((_ macName: String) -> Void)?
     var currentPeerDisplayName: String = ""
     private var pendingNonce: Data?
     private var pendingDeviceSecret: Data?
@@ -21,6 +22,7 @@ final class RemoteController: NSObject, RemoteControlling {
     private var pendingWifiMAC: String?
     private var pendingContinuations: [UUID: CheckedContinuation<RemoteEnvelope, Error>] = [:]
     private var pendingTimeouts: [UUID: Task<Void, Never>] = [:]
+    private var pinResponseTimeoutTask: Task<Void, Never>?
 
     init(displayName: String = ProcessInfo.processInfo.hostName) {
         client = iOSTransportClient(displayName: displayName)
@@ -45,6 +47,7 @@ final class RemoteController: NSObject, RemoteControlling {
             return
 
         case .pinResyncRequired:
+            cancelPinResponseTimeout()
             let peerName = currentPeerDisplayName
             if let macID = pendingMacID {
                 PairingManager.shared.clearSecret(for: macID)
@@ -53,19 +56,23 @@ final class RemoteController: NSObject, RemoteControlling {
             return
 
         case .pinAccepted(let deviceSecret):
+            cancelPinResponseTimeout()
             pendingDeviceSecret = deviceSecret
             onPinAccepted?()
             return
 
         case .pinRejected(let attemptsRemaining):
+            cancelPinResponseTimeout()
             onPinRejected?(currentPeerDisplayName, attemptsRemaining)
             return
 
         case .pinLocked:
+            cancelPinResponseTimeout()
             onPinLocked?(currentPeerDisplayName)
             return
 
         case .paired(let token):
+            cancelPinResponseTimeout()
             if sessionToken == token {
                 onAuthenticated?()
                 return
@@ -122,6 +129,24 @@ final class RemoteController: NSObject, RemoteControlling {
 
     func submitPIN(_ pin: String) {
         sendPinSubmit(pin: pin, response: Data())
+        startPinResponseTimeout()
+    }
+
+    /// If the Mac never answers a PIN submit (e.g. its MPC session died while the
+    /// user was typing), surface a retryable failure instead of hanging forever.
+    private func startPinResponseTimeout(seconds: Double = 10) {
+        pinResponseTimeoutTask?.cancel()
+        pinResponseTimeoutTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled, let self else { return }
+            self.pinResponseTimeoutTask = nil
+            self.onPinResponseTimeout?(self.currentPeerDisplayName)
+        }
+    }
+
+    private func cancelPinResponseTimeout() {
+        pinResponseTimeoutTask?.cancel()
+        pinResponseTimeoutTask = nil
     }
 
     private func sendPinSubmit(pin: String, response: Data) {
@@ -139,6 +164,7 @@ final class RemoteController: NSObject, RemoteControlling {
 
     func handleDisconnect() {
         sessionToken = nil
+        cancelPinResponseTimeout()
         for id in Array(pendingContinuations.keys) {
             cancelPendingRequest(id: id, error: RemoteControllerError.disconnected)
         }
