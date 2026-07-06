@@ -24,7 +24,7 @@ enum Skin: String, CaseIterable {
 
 // MARK: — Cute-mode sub-settings
 
-// Each palette is a complete identity shift (v2 spec).
+// Each palette is a complete identity shift.
 // Raw values are stable keys persisted in UserDefaults.
 // "lavender" was renamed to "butter" — existing saved prefs fall back to peony.
 enum CutePalette: String, CaseIterable {

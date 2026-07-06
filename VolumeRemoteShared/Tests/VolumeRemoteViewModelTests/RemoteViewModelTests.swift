@@ -71,7 +71,7 @@ final class MockRemote: RemoteControlling {
     func wakeDisplay() async throws {}
 }
 
-// MARK: - Step 27: clamp tests
+// MARK: - Volume clamping
 
 @Suite struct VolumeClampTests {
     @Test @MainActor func volumeUpClampsAt100() {
@@ -103,7 +103,7 @@ final class MockRemote: RemoteControlling {
     }
 }
 
-// MARK: - Step 28: error propagation (simulates timedOut / any remote failure)
+// MARK: - Error propagation (simulates timedOut / any remote failure)
 
 private struct MockTransportError: Error, LocalizedError {
     var errorDescription: String? { "mock timeout" }
@@ -145,7 +145,7 @@ private struct MockTransportError: Error, LocalizedError {
     }
 }
 
-// MARK: - Step 29: disconnect simulation
+// MARK: - Disconnect handling
 
 @Suite struct DisconnectHandlingTests {
     @Test @MainActor func connectionOKCanBeCleared() {
@@ -175,7 +175,7 @@ private struct MockTransportError: Error, LocalizedError {
     }
 }
 
-// MARK: - Step 32: beginHoldVolume coalescing and cancellation
+// MARK: - Hold-volume coalescing and cancellation
 //
 // beginHoldVolume puts the optimistic update inside a Task body (not synchronous),
 // so tests must yield after calling it to let the Task body execute.
