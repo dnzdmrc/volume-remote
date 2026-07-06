@@ -1,8 +1,5 @@
 import WidgetKit
 import VolumeRemoteShared
-import os
-
-private let wpLog = Logger(subsystem: "com.volumeremote.debug", category: "widgetread")
 
 struct VolumeEntry: TimelineEntry {
     let date: Date
@@ -79,18 +76,8 @@ struct VolumeStateProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<VolumeEntry>) -> Void) {
-        let state = SharedState.read()
-        if let url = SharedState.stateFileURL() {
-            if let s = state {
-                wpLog.log("read OK conn=\(s.connectionState.rawValue, privacy: .public) vol=\(s.volume) age=\(Date().timeIntervalSince(s.lastUpdated))s path=\(url.path, privacy: .public)")
-            } else {
-                wpLog.error("read NIL (fileExists=\(FileManager.default.fileExists(atPath: url.path))) path=\(url.path, privacy: .public)")
-            }
-        } else {
-            wpLog.error("containerURL is NIL in widget extension — app group unavailable")
-        }
         let prefs = readCutePrefs()
-        let entry = state
+        let entry = SharedState.read()
             .map { state -> VolumeEntry in
                 let stale = Date().timeIntervalSince(state.lastUpdated) > 60
                 var e = VolumeEntry(from: state, cuteMode: prefs.cuteMode, cutePaletteRaw: prefs.palette)
@@ -106,7 +93,7 @@ struct VolumeStateProvider: TimelineProvider {
         // Refresh every 15 minutes as fallback; main app calls reloadAllTimelines on state changes
         let nextRefresh = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date()
         var entries = [entry]
-        if let state,
+        if let state = SharedState.read(),
            entry.connectionState == .connected,
            Date().timeIntervalSince(state.lastUpdated) > 30 {
             let staleDate = state.lastUpdated.addingTimeInterval(60)

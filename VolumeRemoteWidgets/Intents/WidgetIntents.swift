@@ -2,9 +2,6 @@ import AppIntents
 import WidgetKit
 import VolumeRemoteShared
 import CoreFoundation
-import os
-
-private let wtLog = Logger(subsystem: "com.volumeremote.debug", category: "widgettap")
 
 private func optimisticWrite(_ state: SharedState) {
     guard let url = SharedState.stateFileURL(),
@@ -25,11 +22,7 @@ private let kStateFreshnessCutoff: TimeInterval = 60
 private func queue(_ command: RemoteCommand, darwinName: String) {
     let s = currentState()
     let fresh = Date().timeIntervalSince(s.lastUpdated) < kStateFreshnessCutoff
-    wtLog.log("tap \(darwinName, privacy: .public): conn=\(s.connectionState.rawValue, privacy: .public) age=\(Date().timeIntervalSince(s.lastUpdated))s")
-    guard s.connectionState == .connected, fresh else {
-        wtLog.error("tap \(darwinName, privacy: .public) DROPPED by freshness/connection guard")
-        return
-    }
+    guard s.connectionState == .connected, fresh else { return }
     PendingCommandStore.append(command)
     CFNotificationCenterPostNotification(
         CFNotificationCenterGetDarwinNotifyCenter(),

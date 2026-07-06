@@ -2,9 +2,6 @@ import Foundation
 import WidgetKit
 import Darwin
 import VolumeRemoteShared
-import os
-
-private let wsLog = Logger(subsystem: "com.volumeremote.debug", category: "widgetwrite")
 
 enum WidgetStateWriter {
     // Tracks the last values that triggered a WidgetKit reload.
@@ -15,18 +12,10 @@ enum WidgetStateWriter {
     private static var lastReloadedDevice: String?
 
     static func write(_ state: SharedState) {
-        guard let url = SharedState.stateFileURL() else {
-            wsLog.error("containerURL is NIL in app process — app group unavailable")
-            return
-        }
+        guard let url = SharedState.stateFileURL() else { return }
         guard let data = try? JSONEncoder().encode(state) else { return }
         // Always persist the updated state (keeps lastUpdated fresh for SmallStatusWidget).
-        do {
-            try data.write(to: url, options: .atomic)
-            wsLog.log("wrote conn=\(state.connectionState.rawValue, privacy: .public) vol=\(state.volume) path=\(url.path, privacy: .public)")
-        } catch {
-            wsLog.error("write FAILED: \(error.localizedDescription, privacy: .public)")
-        }
+        try? data.write(to: url, options: .atomic)
         // Only reload timelines when observable fields actually changed; unchanged keepalive writes only refresh lastUpdated.
         let changed = state.volume != lastReloadedVolume
             || state.muted != lastReloadedMuted
