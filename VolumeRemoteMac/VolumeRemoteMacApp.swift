@@ -219,8 +219,9 @@ final class AppState: ObservableObject {
 
     private func dispatch(envelope: RemoteEnvelope, from peer: MCPeerID) async {
         guard let token = sessionToken else { return }
-        guard envelope.sessionToken != nil else { return }
-        guard envelope.sessionToken == token else {
+        guard let presented = envelope.sessionToken else { return }
+        // Compare digests, not strings — digest equality is fixed-length and timing-safe.
+        guard SHA256.hash(data: Data(presented.utf8)) == SHA256.hash(data: Data(token.utf8)) else {
             let errPayload = RemoteEnvelope.Payload.error(RemoteError(commandId: envelope.id, message: "Unauthorized"))
             do {
                 try server.send(RemoteEnvelope(id: envelope.id, payload: errPayload), to: peer)
