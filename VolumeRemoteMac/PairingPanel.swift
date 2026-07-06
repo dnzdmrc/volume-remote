@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VolumeRemoteShared
 
 @MainActor
 final class PairingPanel {
