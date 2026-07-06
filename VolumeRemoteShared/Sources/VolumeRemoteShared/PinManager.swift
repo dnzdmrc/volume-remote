@@ -2,25 +2,29 @@ import Foundation
 import Combine
 
 @MainActor
-final class PinManager: ObservableObject {
-    @Published private(set) var currentPIN: String? = nil
-    @Published private(set) var isLocked: Bool = false
-    @Published private(set) var attemptsLeft: Int = 3
-    private(set) var expiresAt: Date?
-    @Published var displayDeviceName: String?
+public final class PinManager: ObservableObject {
+    @Published public private(set) var currentPIN: String? = nil
+    @Published public private(set) var isLocked: Bool = false
+    @Published public private(set) var attemptsLeft: Int = 3
+    public private(set) var expiresAt: Date?
+    @Published public var displayDeviceName: String?
 
-    var isExpired: Bool { expiresAt.map { Date() > $0 } ?? true }
+    public var now: () -> Date = { Date() }
 
-    func generate() -> String {
+    public init() {}
+
+    public var isExpired: Bool { expiresAt.map { now() > $0 } ?? true }
+
+    public func generate() -> String {
         let pin = String(format: "%04d", Int.random(in: 0...9999))
         currentPIN = pin
-        expiresAt = Date().addingTimeInterval(60)
+        expiresAt = now().addingTimeInterval(60)
         attemptsLeft = 3
         isLocked = false
         return pin
     }
 
-    func validate(_ input: String) -> Bool {
+    public func validate(_ input: String) -> Bool {
         guard !isLocked else { return false }
         guard !isExpired else {
             _ = generate()
@@ -41,7 +45,7 @@ final class PinManager: ObservableObject {
         return true
     }
 
-    func reset() {
+    public func reset() {
         currentPIN = nil
         expiresAt = nil
         isLocked = false

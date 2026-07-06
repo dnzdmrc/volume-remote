@@ -44,7 +44,6 @@
 		BB0073 /* PinEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0074 /* PinEntryView.swift */; };
 		BB0075 /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0076 /* PairingView.swift */; };
 		AA0071 /* TrustedDeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0072 /* TrustedDeviceStore.swift */; };
-		AA0073 /* PinManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0074 /* PinManager.swift */; };
 		AA0075 /* MacIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0076 /* MacIdentity.swift */; };
 		AA0077 /* PairingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0078 /* PairingPanel.swift */; };
 		BB0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = BB0040 /* VolumeRemoteShared */; };
@@ -107,7 +106,6 @@
 		BB0074 /* PinEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinEntryView.swift; sourceTree = "<group>"; };
 		BB0076 /* PairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingView.swift; sourceTree = "<group>"; };
 		AA0072 /* TrustedDeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedDeviceStore.swift; sourceTree = "<group>"; };
-		AA0074 /* PinManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinManager.swift; sourceTree = "<group>"; };
 		AA0076 /* MacIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacIdentity.swift; sourceTree = "<group>"; };
 		AA0078 /* PairingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingPanel.swift; sourceTree = "<group>"; };
 		BB0090 /* VolumeRemoteiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -194,7 +192,6 @@
 				AA0015 /* CommandDispatcher.swift */,
 				C341E65C80514883A21BF6C6 /* PermissionManager.swift */,
 				AA0072 /* TrustedDeviceStore.swift */,
-				AA0074 /* PinManager.swift */,
 				AA0076 /* MacIdentity.swift */,
 				AA0078 /* PairingPanel.swift */,
 				AA0012 /* Info.plist */,
@@ -464,7 +461,6 @@
 				AA0034 /* CommandDispatcher.swift in Sources */,
 				FC7FFDCE521B4C458D4E1099 /* PermissionManager.swift in Sources */,
 				AA0071 /* TrustedDeviceStore.swift in Sources */,
-				AA0073 /* PinManager.swift in Sources */,
 				AA0075 /* MacIdentity.swift in Sources */,
 				AA0077 /* PairingPanel.swift in Sources */,
 			);
