@@ -2,7 +2,7 @@
 
 All notable changes to VolumeRemote are documented here.
 
-## [Unreleased]
+## [1.1.0] — 2026-07-06
 
 ### Added
 - PIN pairing (replaces the 1.0.0 `NSAlert` confirmation dialog) — MPC layer auto-accepts invitations, authentication moved to the protocol level: 4-digit PIN shown on the Mac (60 s expiry, single-use, 3 attempts then lockout with menu-bar reset), floating pairing panel, stable Mac identity (`MacIdentity`), unauthenticated peers kicked after ~65 s
@@ -24,8 +24,10 @@ All notable changes to VolumeRemote are documented here.
 - AppTheme injected at app root — `.environment(theme)` + `.preferredColorScheme(theme.colorScheme)` in `VolumeRemoteiOSApp`
 
 ### Changed
-- Pairing state machine extracted from `AppState` into `PairingCoordinator` (shared package) — generic over the peer type, backed by a `TrustedDeviceStoring` facade, returns an explicit effect list the app executes; covered by 14 new unit tests (PIN, HMAC re-auth, lockout, resync, nonce replay, kick policy)
-- `MacTransportServer.restart(after:)` — the four raw `stop()`/`start()` call sites now go through one method that delays bring-up until the old session's background teardown has had time to finish
+- Pairing state machine extracted from `AppState` into `PairingCoordinator` (shared package) — generic over the peer type, backed by a `TrustedDeviceStoring` facade, returns an explicit effect list the app executes; covered by 15 new unit tests (PIN, HMAC re-auth, lockout, resync, nonce replay, kick policy)
+- `MacTransportServer.restart(after:)` — the four raw `stop()`/`start()` call sites now go through one method that delays bring-up until the old session's background teardown has had time to finish; re-entrant restarts cancel the pending start instead of double-starting
+- `RemoteControlling` split into `VolumeControlling` / `MediaControlling` / `TrackpadControlling` / `SystemControlling` — view models depend on the slice they drive; the composed typealias keeps existing conformers unchanged
+- Trust stores (`TrustedDeviceStore`, `PairingManager`) serve reads from an in-memory cache after first load instead of re-reading the Keychain per call; Keychain write failures are now logged at fault level instead of being silently swallowed
 
 ### Fixed
 - `volumeAdjust` clamps the delta before adding it to the current volume — an authenticated client sending `Int.max` previously crashed the Mac app with an arithmetic overflow trap
