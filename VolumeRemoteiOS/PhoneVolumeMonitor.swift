@@ -18,12 +18,12 @@ final class PhoneVolumeMonitor {
     }
 
     /// Idempotent — safe to call multiple times (e.g. on every foreground transition).
+    /// The shared AVAudioSession is owned by BGAudioKeepalive (.playback, always active);
+    /// this monitor must never change its category or active state — setting .ambient or
+    /// setActive(false) here kills background execution and widget command delivery.
     func start() {
         observation?.invalidate()
         observation = nil
-
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
-        try? AVAudioSession.sharedInstance().setActive(true)
 
         observation = AVAudioSession.sharedInstance().observe(
             \.outputVolume,
@@ -49,7 +49,6 @@ final class PhoneVolumeMonitor {
         debounceWork?.cancel()
         debounceWork = nil
         lastSentVolume = -1.0
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     @objc private func handleInterruption(_ notification: Notification) {

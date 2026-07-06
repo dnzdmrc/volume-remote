@@ -10,22 +10,28 @@ final class BGAudioKeepalive {
     private var queue: AudioQueueRef?
     private var buffer: AudioQueueBufferRef?
     private var started = false
+    private var sessionObservers: [NSObjectProtocol] = []
 
     // 8 kHz mono Int16: smallest format mediaserverd accepts without resampling. 256 frames = 32 ms.
     private static let sampleRate: Float64 = 8000
     private static let frameCount: UInt32 = 256
     private static let bytesPerFrame: UInt32 = 2
 
-    /// Re-asserts the .playback session after another component (e.g. PhoneVolumeMonitor)
-    /// calls setActive(false). Safe to call when already active — setActive is idempotent.
+    /// Re-asserts the .playback session and restarts the queue. Reactivating a session
+    /// does NOT resume a queue the system stopped on deactivation/interruption — without
+    /// the AudioQueueStart the app renders no audio and iOS suspends it in the background.
+    /// Safe to call when already running — setActive and AudioQueueStart are idempotent.
     func restoreSession() {
         guard started else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true, options: [])
+        if let q = queue { AudioQueueStart(q, nil) }
     }
 
     func stop() {
         guard started else { return }
+        sessionObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        sessionObservers = []
         if let q = queue {
             AudioQueueStop(q, true)
             AudioQueueDispose(q, true)
@@ -98,6 +104,28 @@ final class BGAudioKeepalive {
             started = false
             return
         }
+
+        observeSessionNotifications()
+    }
+
+    // Phone calls, Siri, and exclusive-audio apps stop the queue; without these
+    // handlers the keepalive dies permanently and background widget taps with it.
+    private func observeSessionNotifications() {
+        let session = AVAudioSession.sharedInstance()
+        sessionObservers.append(NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: session, queue: .main
+        ) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+            self?.restoreSession()
+        })
+        sessionObservers.append(NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: session, queue: .main
+        ) { [weak self] _ in
+            guard let self, self.started else { return }
+            self.stop()
+            self.start()
+        })
     }
 
     // Re-enqueues the same zeroed buffer; no Swift state access from C callback.
@@ -107,6 +135,7 @@ final class BGAudioKeepalive {
     }
 
     deinit {
+        sessionObservers.forEach { NotificationCenter.default.removeObserver($0) }
         if let q = queue { AudioQueueDispose(q, true) }
     }
 }
