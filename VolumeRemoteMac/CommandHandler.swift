@@ -132,8 +132,11 @@ struct CommandHandler {
     }
 
     func adjustVolume(delta: Int) async throws -> VolumeState {
+        // Clamp before the addition — setVolume clamps the sum, but the delta
+        // arrives off the wire and an unbounded value traps on Int overflow.
+        let step = max(-100, min(100, delta))
         let current = try await getVolumeState()
-        return try await setVolume(current.volume + delta)
+        return try await setVolume(current.volume + step)
     }
 
     func toggleMute() async throws -> VolumeState {

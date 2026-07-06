@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import VolumeRemoteShared
 
 struct TrustedDevice: Codable {
     let deviceID: UUID
@@ -103,5 +104,17 @@ final class TrustedDeviceStore {
             kSecAttrAccount: account,
         ]
         _ = SecItemDelete(query as CFDictionary)
+    }
+}
+
+// The narrow face PairingCoordinator sees — keeps TrustedDevice and the
+// Keychain plumbing out of the shared package.
+extension TrustedDeviceStore: TrustedDeviceStoring {
+    func sharedSecret(for deviceID: UUID) -> Data? {
+        device(for: deviceID)?.sharedSecret
+    }
+
+    func addTrusted(deviceID: UUID, deviceName: String, pairedAt: Date) {
+        add(TrustedDevice(deviceID: deviceID, deviceName: deviceName, pairedAt: pairedAt))
     }
 }
