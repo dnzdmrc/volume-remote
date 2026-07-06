@@ -74,6 +74,17 @@ public final class MacTransportServer: NSObject {
         session?.connectedPeers ?? []
     }
 
+    /// Tear down and re-advertise. `stop()` hands the old session to a
+    /// background queue to disconnect; the delay keeps the new session from
+    /// being brought up while that teardown is still in flight. Callers that
+    /// have already debounced (e.g. the disconnect handler) pass 0.
+    public func restart(after delay: TimeInterval = 0.3) {
+        stop()
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, delay)) { [weak self] in
+            self?.start()
+        }
+    }
+
     public func send(_ envelope: RemoteEnvelope, to peer: MCPeerID, reliable: Bool = true) throws {
         guard let session else { throw TransportError.notConnected }
         let data = try _encode(envelope)
