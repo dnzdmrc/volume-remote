@@ -23,7 +23,15 @@ All notable changes to VolumeRemote are documented here.
 - `Color(hex:)` initializer on `SwiftUI.Color` — hex-string extension used by AppTheme
 - AppTheme injected at app root — `.environment(theme)` + `.preferredColorScheme(theme.colorScheme)` in `VolumeRemoteiOSApp`
 
+### Changed
+- Pairing state machine extracted from `AppState` into `PairingCoordinator` (shared package) — generic over the peer type, backed by a `TrustedDeviceStoring` facade, returns an explicit effect list the app executes; covered by 14 new unit tests (PIN, HMAC re-auth, lockout, resync, nonce replay, kick policy)
+- `MacTransportServer.restart(after:)` — the four raw `stop()`/`start()` call sites now go through one method that delays bring-up until the old session's background teardown has had time to finish
+
 ### Fixed
+- `volumeAdjust` clamps the delta before adding it to the current volume — an authenticated client sending `Int.max` previously crashed the Mac app with an arithmetic overflow trap
+- Incoming envelopes are capped at 64 KB before JSON decoding (`TransportError.oversizedPacket`) — peers that pass the MPC handshake but not protocol auth can no longer force large allocations
+- MPC invitations are rejected when no pairing handler is set, instead of silently auto-accepting
+- The pairing challenge nonce is consumed on success — a replayed `pinSubmit` could previously re-trigger pairing and invalidate the live session
 - osascript pipe is now drained concurrently, preventing large output (>64 KB) from stalling the child process
 - `appLaunch` gated at protocol v4 for version safety
 - CFString passed directly to `CFNotificationCenterAddObserver`
