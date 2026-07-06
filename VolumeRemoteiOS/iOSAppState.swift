@@ -28,7 +28,6 @@ final class iOSAppState: ObservableObject {
     private var isForegrounded: Bool = true
     private var phoneVolumeMonitor: PhoneVolumeMonitor?
     private var cancellables = Set<AnyCancellable>()
-    private let bgAudio = BGAudioKeepalive()
 
     init() {
         let ctrl = RemoteController()
@@ -54,7 +53,6 @@ final class iOSAppState: ObservableObject {
             if state == .notConnected {
                 self.pairingState = .idle
                 self.phoneVolumeMonitor?.stop()
-                self.bgAudio.restoreSession()
                 self.remoteVM.connectionOK = false
                 self.remoteVM.refreshStoredMACAddress()
                 self.controller.handleDisconnect()
@@ -115,7 +113,6 @@ final class iOSAppState: ObservableObject {
             self.pairingState = .pinTimeout(macName: macName)
         }
 
-        bgAudio.start()
         ctrl.client.startBrowsing()
         startKeepaliveLoop()
         remoteVM.onReconnect = { [weak self] in self?.probeOrReconnect() }
@@ -152,7 +149,6 @@ final class iOSAppState: ObservableObject {
                     self.phoneVolumeMonitor?.start()
                 } else {
                     self.phoneVolumeMonitor?.stop()
-                    self.bgAudio.restoreSession()
                 }
             }
             .store(in: &cancellables)
@@ -250,7 +246,6 @@ final class iOSAppState: ObservableObject {
             drainWidgetCommands()
         } else {
             phoneVolumeMonitor?.stop()
-            bgAudio.restoreSession()
         }
     }
 

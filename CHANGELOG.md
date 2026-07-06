@@ -12,7 +12,6 @@ All notable changes to VolumeRemote are documented here.
 - Deck tab — app launcher (`AppChipsGrid`), running-apps navigator with activate/quit (`AppNavigatorCard`, `DeckViewModel`), keyboard shortcuts (Mission Control, Spotlight, screenshot, lock screen, force quit, …)
 - Widget extension — 6 widget types sharing state via an App Group; pending-command store queues widget taps and drains them on next connect
 - TabView shell — Remote, Trackpad, Deck, Settings tabs
-- `BGAudioKeepalive` — silent AudioQueue keeps the MPC session alive while the iPhone app is backgrounded
 - `PhoneVolumeMonitor` — mirror mode maps the iPhone's physical volume buttons to Mac volume
 - `SettingsView` / `SettingsViewModel` — appearance, mirror toggle, diagnostics cards backed by a `diagnosticsGet` protocol command
 - Cute Mode — pastel aesthetic layer over the same component tree (`CuteComponents`, VolumeRing variants): 5 palettes × 3 dial styles × 2 fonts
