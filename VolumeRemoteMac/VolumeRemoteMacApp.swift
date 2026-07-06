@@ -24,7 +24,7 @@ struct VolumeRemoteMacApp: App {
 final class AppState: ObservableObject {
     @Published var volumeState: VolumeState = VolumeState(volume: 50, muted: false)
     @Published var isConnected: Bool = false
-    @Published var pinManager = PinManager()
+    @Published var pinManager: PinManager
 
     private let handler = CommandHandler()
     private let server = MacTransportServer()
@@ -34,8 +34,12 @@ final class AppState: ObservableObject {
 
     init() {
         PermissionManager.requestAccessibility()
+        // Build via a local: reading self.pinManager here would touch self
+        // before all stored properties (pairing) are initialized.
+        let pin = PinManager()
+        pinManager = pin
         dispatcher = CommandDispatcher(handler: handler)
-        pairing = PairingCoordinator(pinManager: pinManager, store: TrustedDeviceStore.shared)
+        pairing = PairingCoordinator(pinManager: pin, store: TrustedDeviceStore.shared)
 
         pinManager.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
