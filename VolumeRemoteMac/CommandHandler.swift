@@ -412,10 +412,23 @@ struct CommandHandler {
         // Shared guard: NSLock + nil-out ensures exactly one resume regardless of
         // whether terminationHandler or onCancel fires first. `launched` prevents
         // terminate() on an un-started Process (which raises NSInternalInconsistencyException).
+        // `buffer` accumulates stdout chunks drained concurrently while the process
+        // runs — reading only after termination deadlocks if the child fills the
+        // ~64 KB pipe buffer (child blocks on write, never exits).
         final class Guard: @unchecked Sendable {
             let lock = NSLock()
             var cont: CheckedContinuation<String, Error>?
             var launched = false
+            private var buffer = Data()
+            func append(_ data: Data) {
+                guard !data.isEmpty else { return }
+                lock.lock(); defer { lock.unlock() }
+                buffer.append(data)
+            }
+            func collected() -> Data {
+                lock.lock(); defer { lock.unlock() }
+                return buffer
+            }
             func finish(_ result: Result<String, Error>) {
                 lock.lock(); defer { lock.unlock() }
                 guard let c = cont else { return }
@@ -437,9 +450,19 @@ struct CommandHandler {
                     g.finish(.failure(CancellationError()))
                     return
                 }
+                let readHandle = pipe.fileHandleForReading
+                readHandle.readabilityHandler = { fh in
+                    let data = fh.availableData
+                    if data.isEmpty {
+                        fh.readabilityHandler = nil  // EOF
+                    } else {
+                        g.append(data)
+                    }
+                }
                 process.terminationHandler = { p in
-                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                    let output = String(data: data, encoding: .utf8)?
+                    readHandle.readabilityHandler = nil
+                    g.append(readHandle.readDataToEndOfFile())
+                    let output = String(data: g.collected(), encoding: .utf8)?
                         .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     g.finish(p.terminationStatus != 0
                         ? .failure(CommandError.unknown(

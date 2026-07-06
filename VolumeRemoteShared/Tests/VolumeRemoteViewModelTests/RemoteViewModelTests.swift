@@ -175,6 +175,52 @@ private struct MockTransportError: Error, LocalizedError {
     }
 }
 
+// MARK: - Stored MAC address cache
+
+@Suite struct StoredMACAddressTests {
+    @Test @MainActor func refreshInvokesResolverAndPublishesValue() {
+        let vm = RemoteViewModel(remote: MockRemote())
+        var resolverCalls = 0
+        vm.resolveStoredMACAddress = {
+            resolverCalls += 1
+            return "aa:bb:cc:dd:ee:ff"
+        }
+        #expect(vm.storedMACAddress == nil)  // wiring the resolver alone must not resolve
+        vm.refreshStoredMACAddress()
+        #expect(resolverCalls == 1)
+        #expect(vm.storedMACAddress == "aa:bb:cc:dd:ee:ff")
+    }
+
+    @Test @MainActor func readingCachedValueDoesNotInvokeResolver() {
+        let vm = RemoteViewModel(remote: MockRemote())
+        var resolverCalls = 0
+        vm.resolveStoredMACAddress = {
+            resolverCalls += 1
+            return "aa:bb:cc:dd:ee:ff"
+        }
+        vm.refreshStoredMACAddress()
+        _ = vm.storedMACAddress
+        _ = vm.storedMACAddress
+        #expect(resolverCalls == 1)
+    }
+
+    @Test @MainActor func refreshWithNilResolverYieldsNil() {
+        let vm = RemoteViewModel(remote: MockRemote())
+        vm.refreshStoredMACAddress()
+        #expect(vm.storedMACAddress == nil)
+    }
+
+    @Test @MainActor func refreshClearsStaleValueWhenResolverReturnsNil() {
+        let vm = RemoteViewModel(remote: MockRemote())
+        vm.resolveStoredMACAddress = { "aa:bb:cc:dd:ee:ff" }
+        vm.refreshStoredMACAddress()
+        #expect(vm.storedMACAddress != nil)
+        vm.resolveStoredMACAddress = { nil }
+        vm.refreshStoredMACAddress()
+        #expect(vm.storedMACAddress == nil)
+    }
+}
+
 // MARK: - Hold-volume coalescing and cancellation
 //
 // beginHoldVolume puts the optimistic update inside a Task body (not synchronous),

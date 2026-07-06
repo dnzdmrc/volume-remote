@@ -55,6 +55,7 @@ final class iOSAppState: ObservableObject {
                 self.phoneVolumeMonitor?.stop()
                 self.bgAudio.restoreSession()
                 self.remoteVM.connectionOK = false
+                self.remoteVM.refreshStoredMACAddress()
                 self.controller.handleDisconnect()
                 WidgetStateWriter.write(SharedState(
                     volume: self.remoteVM.volume,
@@ -75,6 +76,7 @@ final class iOSAppState: ObservableObject {
             guard let self else { return }
             self.pairingState = .paired
             self.remoteVM.connectionOK = true
+            self.remoteVM.refreshStoredMACAddress()
             if self.settingsVM.mirrorMode {
                 self.phoneVolumeMonitor?.start()
             }
@@ -118,6 +120,7 @@ final class iOSAppState: ObservableObject {
             }
             return PairingManager.shared.anyStoredMACAddress()
         }
+        remoteVM.refreshStoredMACAddress()
 
         trackpadVM.cursorSendSync = { [weak self] dx, dy in
             guard let self, let token = self.controller.sessionToken else { return }
@@ -204,7 +207,11 @@ final class iOSAppState: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
                 guard !Task.isCancelled else { return }
-                guard let self, self.controller.client.connectedPeer != nil else { continue }
+                // Separate guards: if self is gone the task must end, not spin forever.
+                // The strong ref taken here is scoped to this iteration — released
+                // before the next sleep, so the loop never keeps self alive.
+                guard let self else { return }
+                guard self.controller.client.connectedPeer != nil else { continue }
                 if let state = try? await self.controller.volumeGet() {
                     self.applyStateAndUpdateWidget(state)
                 }
