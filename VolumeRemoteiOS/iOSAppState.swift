@@ -4,6 +4,9 @@ import MultipeerConnectivity
 import VolumeRemoteShared
 import VolumeRemoteViewModel
 import WidgetKit
+import os
+
+let lifecycleLog = Logger(subsystem: "com.volumeremote.debug", category: "lifecycle")
 
 @MainActor
 final class iOSAppState: ObservableObject {
@@ -162,7 +165,8 @@ final class iOSAppState: ObservableObject {
             let cfName = "com.volumeremote.cmd.\(name)" as CFString
             CFNotificationCenterAddObserver(
                 center, Unmanaged.passUnretained(self).toOpaque(),
-                { _, observer, _, _, _ in
+                { _, observer, name, _, _ in
+                    lifecycleLog.log("darwin observer fired: \(name?.rawValue as String? ?? "?", privacy: .public)")
                     guard let ptr = observer else { return }
                     let state = Unmanaged<iOSAppState>.fromOpaque(ptr).takeUnretainedValue()
                     Task { @MainActor in state.drainWidgetCommands() }
@@ -173,9 +177,11 @@ final class iOSAppState: ObservableObject {
     }
 
     private func drainWidgetCommands() {
+        lifecycleLog.log("drain: peer=\(self.controller.client.connectedPeer != nil) token=\(self.controller.sessionToken != nil)")
         guard controller.client.connectedPeer != nil,
               controller.sessionToken != nil else { return }
         let commands = PendingCommandStore.drain()
+        lifecycleLog.log("drain: \(commands.count) command(s)")
         guard !commands.isEmpty else { return }
         Task {
             var failed: [RemoteCommand] = []
@@ -211,6 +217,7 @@ final class iOSAppState: ObservableObject {
                 // The strong ref taken here is scoped to this iteration — released
                 // before the next sleep, so the loop never keeps self alive.
                 guard let self else { return }
+                lifecycleLog.log("keepalive tick: peer=\(self.controller.client.connectedPeer != nil) fg=\(self.isForegrounded)")
                 guard self.controller.client.connectedPeer != nil else { continue }
                 if let state = try? await self.controller.volumeGet() {
                     self.applyStateAndUpdateWidget(state)
@@ -235,7 +242,10 @@ final class iOSAppState: ObservableObject {
     func setForegrounded(_ fg: Bool) {
         guard fg != isForegrounded else { return }
         isForegrounded = fg
+        lifecycleLog.log("foreground -> \(fg)")
         if fg {
+            // Recovers from interruptions whose .ended notification never arrived.
+            bgAudio.restoreSession()
             if controller.client.connectedPeer != nil && settingsVM.mirrorMode {
                 phoneVolumeMonitor?.start()
             }
