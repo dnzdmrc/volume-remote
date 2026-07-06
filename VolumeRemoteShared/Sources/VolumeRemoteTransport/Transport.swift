@@ -7,6 +7,12 @@ import UIKit
 
 public let kServiceType = "volumeremote"
 
+/// Upper bound for a single incoming envelope. Real envelopes are well under
+/// 1 KB; anything bigger is rejected before it reaches JSONDecoder so a peer
+/// that passed the MPC handshake (but not protocol auth) can't force large
+/// allocations.
+public let kMaxEnvelopeBytes = 65_536
+
 private func _encode(_ envelope: RemoteEnvelope) throws -> Data {
     try JSONEncoder().encode(envelope)
 }
@@ -18,6 +24,7 @@ private func _decode(_ data: Data) throws -> RemoteEnvelope {
 public enum TransportError: Error, Sendable {
     case notConnected
     case versionMismatch(remote: Int, local: Int)
+    case oversizedPacket(bytes: Int)
 }
 
 // MARK: - MacTransportServer
@@ -80,6 +87,10 @@ extension MacTransportServer: MCSessionDelegate {
     }
 
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        guard data.count <= kMaxEnvelopeBytes else {
+            onInvalidPacket?(Data(), TransportError.oversizedPacket(bytes: data.count))
+            return
+        }
         do {
             let envelope = try _decode(data)
             guard envelope.protocolVersion <= RemoteEnvelope.currentVersion else {
@@ -115,19 +126,20 @@ extension MacTransportServer: MCNearbyServiceAdvertiserDelegate {
         pairingInFlight = true
         pairingLock.unlock()
 
-        if let onPairingRequest {
-            let currentSession = session
-            onPairingRequest(peerID) { [weak self] accepted in
-                self?.pairingLock.lock()
-                self?.pairingInFlight = false
-                self?.pairingLock.unlock()
-                invitationHandler(accepted, accepted ? currentSession : nil)
-            }
-        } else {
+        guard let onPairingRequest else {
+            // No handler wired up — refuse rather than silently accepting.
             pairingLock.lock()
             pairingInFlight = false
             pairingLock.unlock()
-            invitationHandler(true, session)
+            invitationHandler(false, nil)
+            return
+        }
+        let currentSession = session
+        onPairingRequest(peerID) { [weak self] accepted in
+            self?.pairingLock.lock()
+            self?.pairingInFlight = false
+            self?.pairingLock.unlock()
+            invitationHandler(accepted, accepted ? currentSession : nil)
         }
     }
 
@@ -221,6 +233,11 @@ extension iOSTransportClient: MCSessionDelegate {
     }
 
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        guard data.count <= kMaxEnvelopeBytes else {
+            let err = TransportError.oversizedPacket(bytes: data.count)
+            DispatchQueue.main.async { [weak self] in self?.onInvalidPacket?(Data(), err) }
+            return
+        }
         do {
             let envelope = try _decode(data)
             guard envelope.protocolVersion <= RemoteEnvelope.currentVersion else {
