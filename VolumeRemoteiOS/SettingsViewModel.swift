@@ -40,9 +40,9 @@ final class SettingsViewModel: ObservableObject {
         didSet { UserDefaults.standard.set(mirrorMode, forKey: "mirrorMode") }
     }
 
-    private let remote: RemoteControlling
+    private let remote: any SystemControlling
 
-    init(remote: RemoteControlling) {
+    init(remote: any SystemControlling) {
         self.mirrorMode = UserDefaults.standard.bool(forKey: "mirrorMode")
         self.remote = remote
     }

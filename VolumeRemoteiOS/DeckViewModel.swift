@@ -35,11 +35,11 @@ final class DeckViewModel: ObservableObject {
     @Published var runningAppsStale: Bool = false
     @Published var selectedAppIndex: Int = 0
 
-    private let remote: any RemoteControlling
+    private let remote: any SystemControlling
     private var loadTask: Task<Void, Never>?
     private var pendingReload = false
 
-    init(remote: any RemoteControlling) {
+    init(remote: any SystemControlling) {
         self.remote = remote
     }
 
