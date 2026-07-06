@@ -14,10 +14,14 @@ Run this before tagging a release or making the repo public after significant ch
 ## 1. Pairing
 
 - [ ] iPhone discovers the Mac automatically (no manual IP entry)
-- [ ] Tapping the Mac name shows a pairing dialog on the Mac
-- [ ] Accepting the dialog connects the iPhone (status indicator turns green / connected state shown)
-- [ ] Declining the dialog leaves the iPhone in disconnected state
-- [ ] After pairing, quitting and relaunching the Mac app requires a new pairing handshake
+- [ ] Fresh pair: connecting shows the PIN panel on the Mac and the PIN entry screen on the iPhone
+- [ ] Entering the PIN shown on the Mac pairs the device (status indicator turns green / connected state shown)
+- [ ] After a successful pair, quitting and relaunching either app reconnects silently — no PIN prompt
+- [ ] Entering a wrong PIN shows attempts remaining; the count decrements on each wrong attempt
+- [ ] Three wrong PINs locks pairing — iPhone shows the locked state; Mac menu bar shows "PIN Locked — Tap to Reset"
+- [ ] After resetting the lockout from the Mac menu bar, a new PIN pairs successfully
+- [ ] Leaving the PIN unused for 60 s expires it; the next pairing attempt regenerates a fresh PIN
+- [ ] "Unpair All Devices" from the Mac menu bar clears trust — the next connect requires PIN entry again
 
 ---
 
@@ -79,6 +83,6 @@ Run this before tagging a release or making the repo public after significant ch
 
 ## 8. Edge cases
 
-- [ ] Second iPhone attempting to pair while one is already connected sees the dialog on the Mac (not silently accepted or silently rejected)
+- [ ] Second iPhone attempting to pair while one is already connected gets a PIN challenge on the Mac (not silently accepted or silently rejected)
 - [ ] Command with wrong session token is rejected with `Unauthorized` response — not silently dropped
 - [ ] App handles a malformed JSON envelope from a misbehaving peer without crashing
