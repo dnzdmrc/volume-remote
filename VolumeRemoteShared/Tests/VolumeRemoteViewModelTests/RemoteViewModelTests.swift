@@ -27,7 +27,10 @@ final class MockRemote: RemoteControlling {
         return volumeSetResult
     }
 
+    var volumeAdjustBehavior: ((Int) async throws -> VolumeState)?
+
     func volumeAdjust(delta: Int) async throws -> VolumeState {
+        if let b = volumeAdjustBehavior { return try await b(delta) }
         let v = max(0, min(100, volumeAdjustResult.volume + delta))
         volumeAdjustResult = VolumeState(volume: v, muted: volumeAdjustResult.muted)
         return volumeAdjustResult
@@ -146,6 +149,32 @@ private struct MockTransportError: Error, LocalizedError {
         vm.mediaTogglePlayPause()
         try await Task.sleep(nanoseconds: 10_000_000)
         #expect(vm.isPlaying == before)
+        #expect(vm.lastError != nil)
+    }
+}
+
+// MARK: - Volume error revert
+
+@Suite struct VolumeErrorRevertTests {
+    @Test @MainActor func volumeUpRevertsOnError() async throws {
+        let mock = MockRemote()
+        mock.volumeAdjustBehavior = { _ in throw MockTransportError() }
+        let vm = RemoteViewModel(remote: mock)
+        vm.volume = 50
+        vm.volumeUp()
+        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(vm.volume == 50, "optimistic increment must revert on error")
+        #expect(vm.lastError != nil)
+    }
+
+    @Test @MainActor func volumeDownRevertsOnError() async throws {
+        let mock = MockRemote()
+        mock.volumeAdjustBehavior = { _ in throw MockTransportError() }
+        let vm = RemoteViewModel(remote: mock)
+        vm.volume = 50
+        vm.volumeDown()
+        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(vm.volume == 50, "optimistic decrement must revert on error")
         #expect(vm.lastError != nil)
     }
 }

@@ -54,13 +54,21 @@ public final class RemoteViewModel: ObservableObject {
     }
 
     public func volumeUp() {
+        let previous = volume
         volume = min(100, volume + 2)
-        Task { if let s = try? await remote.volumeAdjust(delta: 2) { applyState(s) } }
+        Task {
+            do { applyState(try await remote.volumeAdjust(delta: 2)) }
+            catch { volume = previous; showError(error) }
+        }
     }
 
     public func volumeDown() {
+        let previous = volume
         volume = max(0, volume - 2)
-        Task { if let s = try? await remote.volumeAdjust(delta: -2) { applyState(s) } }
+        Task {
+            do { applyState(try await remote.volumeAdjust(delta: -2)) }
+            catch { volume = previous; showError(error) }
+        }
     }
 
     public func toggleMute() {
