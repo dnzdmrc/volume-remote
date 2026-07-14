@@ -10,8 +10,6 @@ All notable changes to VolumeRemote are documented here.
 - Envelopes are validated against their command's required protocol version on both receive paths, and the send side derives the envelope version from the payload so callers cannot understamp
 - Authentication-critical Mac sends (PIN challenge, pairing effects) log failures and invalidate the peer's pairing state instead of silently discarding errors
 - Wake-on-LAN no longer falls back to an arbitrary stored MAC address when the display-name lookup misses
-
-### Security
 - Command authorization now binds the session token to the authenticated peer — a captured token presented by any other connected peer is rejected (#11)
 - Challenge nonces are generated via CryptoKit (`SymmetricKey`), removing the silently-ignored `SecRandomCopyBytes` failure path that could produce an all-zero nonce (#11)
 - Security reports route through GitHub private vulnerability reporting instead of public issues; conduct reports go to the maintainer's profile email (#13)
@@ -29,17 +27,6 @@ All notable changes to VolumeRemote are documented here.
 - `PendingCommandStore` is capped at 64 entries, reports I/O and corruption through a diagnostics hook, and recovers from corrupted files
 - Diagnostics report real per-process CPU usage sampled via `proc_pid_rusage` instead of a hardcoded 0.0
 - iOS app icon set restructured to the modern single-size format — build is warning-clean
-
-### Added
-- Golden wire-format fixtures: 34 tests pin the exact JSON encoding of every command and payload kind, so incompatible protocol refactors fail in CI
-- First accessibility pass: VoiceOver labels, values, and hints on all icon-only controls (app + widgets), decorative elements hidden, Reduce Motion respected by all looping animations
-- Media row shows the four showcased controls — rewind 10 s, play/pause, stop, forward 10 s — themed via `AppTheme` tokens in every skin
-
-### Changed (docs)
-- README: MultipeerConnectivity transport described accurately (not AWDL-only), media-row description matches the shipped controls, cute-mode variation claim softened to match the code, complete list of identifiers to change when re-provisioning; CONTRIBUTING requires Xcode 16+; SECURITY.md documents the mutual-auth design and its first-pairing limits; E2E checklist matches the one-peer invitation policy and covers widget staleness, secret-rotation disconnects, and theme/VoiceOver spot checks
-- Dead code removed: unused `DesignTokens` enum, unused timing constants, `secondsLeft`, `previewFg`, and a no-op theme conditional
-
-### Fixed
 - `cursorScroll` could trap on extreme or non-finite wire deltas — deltas now sanitised by `ScrollDeltaClamp` (nil on NaN/infinity, saturating clamp) (#10)
 - Periodic state sync updates `isPlaying`, so playback changes made on the Mac no longer leave the phone's play/pause state stale (#12)
 - Hold-to-ramp stops sending once volume reaches 0/100 instead of firing an identical `volumeSet` every 55 ms (#12)
@@ -49,7 +36,14 @@ All notable changes to VolumeRemote are documented here.
 - `VolumeCommandQueue` drop-on-error policy is explicit: values enqueued during a failing send are discarded rather than firing on a later unrelated enqueue (#12)
 - App binaries report 1.1.0 via `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` build settings instead of a hardcoded 1.0 (#13)
 
+### Added
+- Golden wire-format fixtures: 34 tests pin the exact JSON encoding of every command and payload kind, so incompatible protocol refactors fail in CI
+- First accessibility pass: VoiceOver labels, values, and hints on all icon-only controls (app + widgets), decorative elements hidden, Reduce Motion respected by all looping animations
+- Media row shows the four showcased controls — rewind 10 s, play/pause, stop, forward 10 s — themed via `AppTheme` tokens in every skin
+
 ### Changed
+- README: MultipeerConnectivity transport described accurately (not AWDL-only), media-row description matches the shipped controls, cute-mode variation claim softened to match the code, complete list of identifiers to change when re-provisioning; CONTRIBUTING requires Xcode 16+; SECURITY.md documents the mutual-auth design and its first-pairing limits; E2E checklist matches the one-peer invitation policy and covers widget staleness, secret-rotation disconnects, and theme/VoiceOver spot checks
+- Dead code removed: unused `DesignTokens` enum, unused timing constants, `secondsLeft`, `previewFg`, and a no-op theme conditional
 - README corrected to match the code: cursor/scroll documented as unacked, hold-volume mechanism described accurately, Deck app chips described as personal-setup keyboard-shortcut triggers, layout includes the widget target and package modules, Xcode 16+ requirement, developer-signed/sideloaded distribution wording (#13)
 - CI hardened: read-only token permissions, concurrency cancellation, job timeout, coverage-enabled test run with printed summary; Dependabot watches GitHub Actions (#13)
 - Removed dead `ContinuousButton` and two unused `PermissionManager` methods; dropped the unused `VolumeRemoteTransport` dependency from the view-model package target (#12, #13)
