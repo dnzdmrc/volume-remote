@@ -33,6 +33,7 @@ struct AppNavigatorCard: View {
                 HStack(spacing: 8) {
                     if current?.isActive == true {
                         Circle().fill(ds.good).frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
                     }
                     Text(current?.name ?? "—")
                         .font(.system(size: 28, weight: .semibold, design: ds.fontDesign))
@@ -57,7 +58,8 @@ struct AppNavigatorCard: View {
     }
 
     private func arrowButton(symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let isPrev = symbol == "chevron.left"
+        return Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 26, weight: .regular, design: ds.fontDesign))
                 .foregroundColor(apps.isEmpty ? ds.fg3 : ds.accent)
@@ -65,6 +67,7 @@ struct AppNavigatorCard: View {
                 .contentShape(Rectangle())
         }
         .disabled(apps.isEmpty)
+        .accessibilityLabel(isPrev ? "Previous app" : "Next app")
     }
 
     private var activateButton: some View {
@@ -104,6 +107,7 @@ struct AppPillRail: View {
                             HStack(spacing: 5) {
                                 if app.isActive {
                                     Circle().fill(ds.good).frame(width: 5, height: 5)
+                                        .accessibilityHidden(true)
                                 }
                                 Text(app.name)
                                     .font(.system(size: ds.labelSize, weight: idx == selectedIndex ? .semibold : .regular, design: ds.fontDesign))
@@ -121,6 +125,8 @@ struct AppPillRail: View {
                                     )
                             )
                         }
+                        .accessibilityLabel(app.name)
+                        .accessibilityAddTraits(idx == selectedIndex ? .isSelected : [])
                         .id(idx)
                     }
                 }

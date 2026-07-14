@@ -25,11 +25,16 @@ struct VolumeRing: View {
     @State private var lidAngle:       Double  = 0.0
 
     var body: some View {
-        if ds.cuteMode {
-            cuteRing
-        } else {
-            normalRing
+        Group {
+            if ds.cuteMode {
+                cuteRing
+            } else {
+                normalRing
+            }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Volume")
+        .accessibilityValue(muted ? "Muted" : "\(volume) percent")
     }
 
     // MARK: — Normal ring

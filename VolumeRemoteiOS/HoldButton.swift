@@ -17,5 +17,10 @@ struct HoldButton<Label: View>: View {
                 LongPressGesture(minimumDuration: 0.001)
                     .onChanged { _ in onBegin() }
             )
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                onBegin()
+                onEnd()
+            }
     }
 }

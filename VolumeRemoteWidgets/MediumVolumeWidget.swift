@@ -15,6 +15,7 @@ struct MediumVolumeView: View {
                     .fill(connected ? theme.good : theme.fg3)
                     .frame(width: 7, height: 7)
                     .shadow(color: connected ? theme.good.opacity(0.7) : .clear, radius: 4)
+                    .accessibilityHidden(true)
                 Text(connected ? entry.deviceName : "Not connected")
                     .font(theme.isCute
                           ? .system(.footnote, design: .monospaced)
@@ -40,6 +41,7 @@ struct MediumVolumeView: View {
                         .foregroundStyle(theme.fg)
                         .frame(width: 54, height: 52)
                 }
+                .accessibilityLabel("Volume down")
                 .buttonStyle(.plain)
                 .background(theme.surface2, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
                 .overlay(
@@ -95,6 +97,7 @@ struct MediumVolumeView: View {
                         .foregroundStyle(connected ? theme.accentInk : theme.fg)
                         .frame(width: 54, height: 52)
                 }
+                .accessibilityLabel("Volume up")
                 .buttonStyle(.plain)
                 .background(connected ? theme.accent : theme.surface2,
                             in: RoundedRectangle(cornerRadius: 17, style: .continuous))

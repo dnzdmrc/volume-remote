@@ -93,6 +93,7 @@ struct RemoteView: View {
                             .fill(vm.connectionOK ? ds.good : ds.danger)
                             .frame(width: 7, height: 7)
                             .overlay(Circle().stroke(ds.fg.opacity(0.2), lineWidth: 1))
+                            .accessibilityHidden(true)
                         Text(vm.connectionOK ? "connected to your mac ♡" : "looking for your mac…")
                             .font(.system(size: 12, design: .serif).italic())
                             .foregroundColor(ds.fg2)
@@ -103,6 +104,7 @@ struct RemoteView: View {
                                     .foregroundColor(ds.fg3)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Reconnect to Mac")
                         }
                     }
                 }
@@ -128,11 +130,13 @@ struct RemoteView: View {
                                 .foregroundColor(ds.fg3)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Reconnect to Mac")
                     }
                     Circle()
                         .fill(vm.connectionOK ? ds.good : ds.danger)
                         .frame(width: 8, height: 8)
                         .shadow(color: vm.connectionOK ? ds.good.opacity(0.6) : ds.danger.opacity(0.6), radius: 4)
+                        .accessibilityHidden(true)
                 }
             }
         }
@@ -148,11 +152,15 @@ struct RemoteView: View {
 
             HStack(spacing: 20) {
                 volumeAdjustButton(up: false)
+                    .accessibilityLabel("Decrease volume")
+                    .accessibilityHint("Hold to ramp continuously")
                 VStack(spacing: 12) {
                     VolumeRing(volume: vm.volume, muted: vm.muted)
                     muteButton
                 }
                 volumeAdjustButton(up: true)
+                    .accessibilityLabel("Increase volume")
+                    .accessibilityHint("Hold to ramp continuously")
             }
             .padding(.top, 8)
 
@@ -209,6 +217,8 @@ struct RemoteView: View {
         .shadow(color: ds.cuteMode && mirrorMode ? ds.accent.opacity(0.18) : .clear,
                 radius: 0, x: 0, y: 3)
         .opacity(vm.connectionOK ? 1.0 : 0.45)
+        .accessibilityLabel("Phone buttons mirror to Mac")
+        .accessibilityValue(mirrorMode ? "On" : "Off")
     }
 
     @ViewBuilder
@@ -275,6 +285,8 @@ struct RemoteView: View {
                 }
             }
         }
+        .accessibilityLabel(vm.muted ? "Unmute" : "Mute")
+        .accessibilityValue(vm.muted ? "Muted" : "Not muted")
     }
 
     // MARK: — Playback section
@@ -400,7 +412,7 @@ struct RemoteView: View {
             .frame(maxWidth: .infinity)
             .frame(height: ds.largeButtonHeight)
             .padding(.horizontal, 14)
-            .background(ds.cuteMode ? ds.surface : ds.surface)
+            .background(ds.surface)
             .cornerRadius(ds.buttonRadius)
             .overlay(
                 RoundedRectangle(cornerRadius: ds.buttonRadius)

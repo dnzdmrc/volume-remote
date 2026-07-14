@@ -109,6 +109,7 @@ struct MascotView: View {
             }
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
         // Each pair of modifiers is independent — separate @State drives separate animation channel.
         .scaleEffect(x: rxScaleX, y: rxScaleY)
         .scaleEffect(breathScale)
