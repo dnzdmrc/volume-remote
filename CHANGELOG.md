@@ -2,6 +2,28 @@
 
 All notable changes to VolumeRemote are documented here.
 
+## [Unreleased]
+
+### Security
+- Command authorization now binds the session token to the authenticated peer — a captured token presented by any other connected peer is rejected (#11)
+- Challenge nonces are generated via CryptoKit (`SymmetricKey`), removing the silently-ignored `SecRandomCopyBytes` failure path that could produce an all-zero nonce (#11)
+- Security reports route through GitHub private vulnerability reporting instead of public issues; conduct reports go to the maintainer's profile email (#13)
+
+### Fixed
+- `cursorScroll` could trap on extreme or non-finite wire deltas — deltas now sanitised by `ScrollDeltaClamp` (nil on NaN/infinity, saturating clamp) (#10)
+- Periodic state sync updates `isPlaying`, so playback changes made on the Mac no longer leave the phone's play/pause state stale (#12)
+- Hold-to-ramp stops sending once volume reaches 0/100 instead of firing an identical `volumeSet` every 55 ms (#12)
+- Remote text and key input is strictly ordered through a serial send queue — rapid typing can no longer interleave chunks on the wire (#12)
+- PIN submit send failures surface immediately and the 10 s response timeout also arms on the silent HMAC re-auth path (#11)
+- The private MediaRemote playback query is bounded by a 1 s timeout instead of being able to suspend volume requests indefinitely (#11)
+- `VolumeCommandQueue` drop-on-error policy is explicit: values enqueued during a failing send are discarded rather than firing on a later unrelated enqueue (#12)
+- App binaries report 1.1.0 via `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` build settings instead of a hardcoded 1.0 (#13)
+
+### Changed
+- README corrected to match the code: cursor/scroll documented as unacked, hold-volume mechanism described accurately, Deck app chips described as personal-setup keyboard-shortcut triggers, layout includes the widget target and package modules, Xcode 16+ requirement, developer-signed/sideloaded distribution wording (#13)
+- CI hardened: read-only token permissions, concurrency cancellation, job timeout, coverage-enabled test run with printed summary; Dependabot watches GitHub Actions (#13)
+- Removed dead `ContinuousButton` and two unused `PermissionManager` methods; dropped the unused `VolumeRemoteTransport` dependency from the view-model package target (#12, #13)
+
 ## [1.1.0] — 2026-07-06
 
 ### Added
