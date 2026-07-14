@@ -47,8 +47,11 @@ final class MockRemote: RemoteControlling {
         if let b = mediaToggleBehavior { try await b() }
     }
 
-    func mediaRewindTen() async throws {}
-    func mediaForwardTen() async throws {}
+    var mediaRewindTenCallCount = 0
+    func mediaRewindTen() async throws { mediaRewindTenCallCount += 1 }
+
+    var mediaForwardTenCallCount = 0
+    func mediaForwardTen() async throws { mediaForwardTenCallCount += 1 }
 
     func ping() async throws {}
 
@@ -307,6 +310,46 @@ private struct MockTransportError: Error, LocalizedError {
         // Only the single initial enqueue should have fired
         #expect(mock.volumeSetCallCount == 1)
         vm.endHoldVolume()
+    }
+}
+
+// MARK: - mediaPrev / mediaNext / mediaStop passthroughs
+
+@Suite struct MediaPassthroughTests {
+    @Test @MainActor func mediaPrevCallsRewindTen() async throws {
+        let mock = MockRemote()
+        let vm = RemoteViewModel(remote: mock)
+        vm.mediaPrev()
+        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(mock.mediaRewindTenCallCount == 1)
+    }
+
+    @Test @MainActor func mediaNextCallsForwardTen() async throws {
+        let mock = MockRemote()
+        let vm = RemoteViewModel(remote: mock)
+        vm.mediaNext()
+        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(mock.mediaForwardTenCallCount == 1)
+    }
+
+    @Test @MainActor func mediaStopSetsIsPlayingFalse() async throws {
+        let mock = MockRemote()
+        let vm = RemoteViewModel(remote: mock)
+        vm.isPlaying = true
+        vm.mediaStop()
+        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(vm.isPlaying == false)
+    }
+
+    @Test @MainActor func mediaStopRevertsOnError() async throws {
+        let mock = MockRemote()
+        mock.mediaPauseBehavior = { throw MockTransportError() }
+        let vm = RemoteViewModel(remote: mock)
+        vm.isPlaying = true
+        vm.mediaStop()
+        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(vm.isPlaying == true)
+        #expect(vm.lastError != nil)
     }
 }
 
