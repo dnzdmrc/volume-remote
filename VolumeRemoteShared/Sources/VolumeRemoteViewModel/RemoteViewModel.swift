@@ -24,6 +24,7 @@ public final class RemoteViewModel: ObservableObject {
     }
 
     private var holdTask: Task<Void, Never>?
+    private var appHintTask: Task<Void, Never>?
     private let cmdQueue = VolumeCommandQueue()
     private let remote: any VolumeControlling & MediaControlling & SystemControlling
 
@@ -54,13 +55,21 @@ public final class RemoteViewModel: ObservableObject {
     }
 
     public func volumeUp() {
+        let previous = volume
         volume = min(100, volume + 2)
-        Task { if let s = try? await remote.volumeAdjust(delta: 2) { applyState(s) } }
+        Task {
+            do { applyState(try await remote.volumeAdjust(delta: 2)) }
+            catch { volume = previous; showError(error) }
+        }
     }
 
     public func volumeDown() {
+        let previous = volume
         volume = max(0, volume - 2)
-        Task { if let s = try? await remote.volumeAdjust(delta: -2) { applyState(s) } }
+        Task {
+            do { applyState(try await remote.volumeAdjust(delta: -2)) }
+            catch { volume = previous; showError(error) }
+        }
     }
 
     public func toggleMute() {
@@ -107,14 +116,24 @@ public final class RemoteViewModel: ObservableObject {
         holdTask?.cancel()
         holdTask = nil
         let final = volume
-        Task { if let s = try? await remote.volumeSet(final) { applyState(s) } }
+        // Route through the queue so the final value is guaranteed to be the last
+        // write — an older coalesced value from the just-cancelled hold loop cannot
+        // land on the Mac after this send.
+        Task {
+            do {
+                let s = try await cmdQueue.finish(with: final, via: remote)
+                applyState(s)
+            } catch {
+                showError(error)
+            }
+        }
     }
 
     public func mediaTogglePlayPause() {
         let previous = isPlaying
         isPlaying.toggle()
         Task {
-            do { try await remote.mediaTogglePlayPause() }
+            do { try await remote.mediaTogglePlayPause(); lastError = nil }
             catch { isPlaying = previous; showError(error) }
         }
     }
@@ -123,7 +142,7 @@ public final class RemoteViewModel: ObservableObject {
         let previous = isPlaying
         isPlaying = true
         Task {
-            do { try await remote.mediaPlay() }
+            do { try await remote.mediaPlay(); lastError = nil }
             catch { isPlaying = previous; showError(error) }
         }
     }
@@ -132,7 +151,7 @@ public final class RemoteViewModel: ObservableObject {
         let previous = isPlaying
         isPlaying = false
         Task {
-            do { try await remote.mediaPause() }
+            do { try await remote.mediaPause(); lastError = nil }
             catch { isPlaying = previous; showError(error) }
         }
     }
@@ -169,9 +188,14 @@ public final class RemoteViewModel: ObservableObject {
     }
 
     private func showAppHint(_ name: String) {
+        appHintTask?.cancel()
         appHintText = name
-        Task {
+        appHintTask = Task {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
+            // Guard cancellation: when this task is cancelled the sleep throws
+            // CancellationError which try? silently swallows, and without this
+            // guard the nil-clear would still run and wipe a newer hint.
+            guard !Task.isCancelled else { return }
             appHintText = nil
         }
     }

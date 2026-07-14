@@ -65,16 +65,18 @@ final class TrustedDeviceStore {
         return devices
     }
 
-    private func save(_ devices: [TrustedDevice]) {
-        cache = devices
+    // Returns true on success and updates cache; false on failure (cache unchanged).
+    // Cache must only reflect what is durable in the Keychain — setting it before
+    // a successful write causes the in-process view to diverge from persisted state
+    // when the Keychain write fails (e.g. device locked, full disk).
+    @discardableResult
+    private func save(_ devices: [TrustedDevice]) -> Bool {
         let data: Data
         do {
             data = try JSONEncoder().encode(devices)
         } catch {
-            // Losing this write silently would leave a stale trust store that
-            // wins on next launch — make the failure loud.
             log.fault("trust store encode failed: \(error.localizedDescription)")
-            return
+            return false
         }
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
@@ -85,7 +87,8 @@ final class TrustedDeviceStore {
         let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
         switch status {
         case errSecSuccess:
-            break
+            cache = devices
+            return true
         case errSecItemNotFound:
             var add = query
             add[kSecValueData] = data
@@ -93,9 +96,13 @@ final class TrustedDeviceStore {
             let addStatus = SecItemAdd(add as CFDictionary, nil)
             if addStatus != errSecSuccess {
                 log.fault("trust store SecItemAdd failed: \(addStatus)")
+                return false
             }
+            cache = devices
+            return true
         default:
             log.fault("trust store SecItemUpdate failed: \(status)")
+            return false
         }
     }
 
@@ -111,21 +118,27 @@ final class TrustedDeviceStore {
         var devices = load()
         devices.removeAll { $0.deviceID == device.deviceID }
         devices.append(device)
-        save(devices)
+        if !save(devices) {
+            log.error("add: failed to persist device \(device.deviceID)")
+        }
     }
 
     func updateMAC(_ mac: String?, for deviceID: UUID) {
         var devices = load()
         guard let idx = devices.firstIndex(where: { $0.deviceID == deviceID }) else { return }
         devices[idx].wifiMACAddress = mac
-        save(devices)
+        if !save(devices) {
+            log.error("updateMAC: failed to persist for device \(deviceID)")
+        }
     }
 
     func updateSecret(_ secret: Data, for deviceID: UUID) {
         var devices = load()
         guard let idx = devices.firstIndex(where: { $0.deviceID == deviceID }) else { return }
         devices[idx].sharedSecret = secret
-        save(devices)
+        if !save(devices) {
+            log.error("updateSecret: failed to persist for device \(deviceID)")
+        }
     }
 
     func removeAll() {

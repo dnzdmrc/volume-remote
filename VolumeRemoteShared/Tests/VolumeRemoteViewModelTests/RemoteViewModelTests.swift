@@ -27,7 +27,10 @@ final class MockRemote: RemoteControlling {
         return volumeSetResult
     }
 
+    var volumeAdjustBehavior: ((Int) async throws -> VolumeState)?
+
     func volumeAdjust(delta: Int) async throws -> VolumeState {
+        if let b = volumeAdjustBehavior { return try await b(delta) }
         let v = max(0, min(100, volumeAdjustResult.volume + delta))
         volumeAdjustResult = VolumeState(volume: v, muted: volumeAdjustResult.muted)
         return volumeAdjustResult
@@ -150,6 +153,32 @@ private struct MockTransportError: Error, LocalizedError {
     }
 }
 
+// MARK: - Volume error revert
+
+@Suite struct VolumeErrorRevertTests {
+    @Test @MainActor func volumeUpRevertsOnError() async throws {
+        let mock = MockRemote()
+        mock.volumeAdjustBehavior = { _ in throw MockTransportError() }
+        let vm = RemoteViewModel(remote: mock)
+        vm.volume = 50
+        vm.volumeUp()
+        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(vm.volume == 50, "optimistic increment must revert on error")
+        #expect(vm.lastError != nil)
+    }
+
+    @Test @MainActor func volumeDownRevertsOnError() async throws {
+        let mock = MockRemote()
+        mock.volumeAdjustBehavior = { _ in throw MockTransportError() }
+        let vm = RemoteViewModel(remote: mock)
+        vm.volume = 50
+        vm.volumeDown()
+        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(vm.volume == 50, "optimistic decrement must revert on error")
+        #expect(vm.lastError != nil)
+    }
+}
+
 // MARK: - Disconnect handling
 
 @Suite struct DisconnectHandlingTests {
@@ -163,20 +192,45 @@ private struct MockTransportError: Error, LocalizedError {
     }
 
     @Test @MainActor func lastErrorClearsOnSubsequentSuccess() async throws {
-        // After a failed media command, a subsequent successful command clears lastError
-        // indirectly via the next optimistic path (volume commands use try? and don't touch lastError).
-        // This verifies the error state is not sticky across independent commands.
         let mock = MockRemote()
         mock.mediaPlayBehavior = { throw MockTransportError() }
         let vm = RemoteViewModel(remote: mock)
+
+        // Fail first — error must appear
         vm.mediaPlay()
         try await Task.sleep(nanoseconds: 10_000_000)
         #expect(vm.lastError != nil)
 
-        // Reset — a fresh successful play clears nothing (lastError is write-only from outside),
-        // but the ViewModel itself doesn't auto-clear. Verify it stays set unless overwritten.
-        vm.lastError = nil
+        // Succeed next — a successful media command clears lastError
+        mock.mediaPlayBehavior = nil
+        vm.mediaPlay()
+        try await Task.sleep(nanoseconds: 10_000_000)
         #expect(vm.lastError == nil)
+    }
+}
+
+// MARK: - App hint race
+
+@Suite struct AppHintRaceTests {
+    // Verifies that cancelling the first hint's expiry task does not clear a
+    // newer hint. Without the guard-isCancelled fix, try? swallows CancellationError
+    // and the nil-clear runs immediately, wiping the second hint.
+    @Test @MainActor func laterHintSurvivesCancelledEarlierExpiry() async throws {
+        let mock = MockRemote()
+        let vm = RemoteViewModel(remote: mock)
+
+        // Trigger first hint via launchApp (calls showAppHint internally)
+        vm.launchApp(.youtube)
+        try await Task.sleep(nanoseconds: 10_000_000) // let Task run; hint = "YouTube"
+
+        // Second launch replaces hint and must cancel first hint's expiry task
+        vm.launchApp(.netflix)
+        try await Task.sleep(nanoseconds: 10_000_000) // let Task run; hint = "Netflix"
+
+        // Without the fix: cancelled YouTube task runs appHintText = nil → hint is nil
+        // With the fix: cancelled task checks isCancelled and returns → hint is "Netflix"
+        #expect(vm.appHintText == "Netflix",
+                "cancelled expiry task must not clear a newer hint")
     }
 }
 
@@ -399,5 +453,43 @@ private actor TestGate {
 
         #expect(!sentValues.contains(99), "value enqueued during a failing flush must be dropped")
         #expect(sentValues.contains(77), "queue must recover and send values enqueued after the error")
+    }
+
+    // slow in-flight send + pending older value + release → final must win
+    @Test @MainActor func finishWinsOverPendingCoalesced() async throws {
+        let mock = MockRemote()
+        var sentValues: [Int] = []
+
+        let firstCallRunning = TestGate()
+        let releaseFirst = TestGate()
+
+        mock.volumeSetBehavior = { value in
+            sentValues.append(value)
+            if value == 42 {
+                await firstCallRunning.open()
+                await releaseFirst.wait()
+            }
+            return VolumeState(volume: value, muted: false)
+        }
+
+        let queue = VolumeCommandQueue()
+
+        // Start a slow flush with 42
+        await queue.enqueue(42, via: mock)
+        await firstCallRunning.wait()
+
+        // Enqueue an older-intermediate value while flush is mid-send
+        await queue.enqueue(50, via: mock)
+
+        // Finish must displace 50 and guarantee 99 is last
+        let finishTask = Task { try await queue.finish(with: 99, via: mock) }
+
+        // Release the in-flight send
+        await releaseFirst.open()
+
+        let state = try await finishTask.value
+        #expect(state.volume == 99)
+        #expect(sentValues.last == 99, "final value must be the last write")
+        #expect(!sentValues.contains(50), "intermediate pending value must be discarded")
     }
 }

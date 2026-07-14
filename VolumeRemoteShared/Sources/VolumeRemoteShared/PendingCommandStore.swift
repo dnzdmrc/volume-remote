@@ -4,6 +4,20 @@ public enum PendingCommandStore {
     private static let fileName = "PendingCommands.json"
     private static let lockFileName = "PendingCommands.lock"
     private static let expirySeconds: TimeInterval = 60
+    static let maxEntries = 64
+
+    // Test seam: when set, replaces SharedState.containerURL() for all IO.
+    // Production code must leave this nil. Tests must never touch the real
+    // app-group container (requires entitlements the test runner lacks anyway).
+    public static var containerURLOverride: URL? = nil
+
+    // Optional error hook — nil by default (silent in production).
+    // Tests inject a closure to assert that IO or decode errors are surfaced.
+    public static var onError: ((String) -> Void)? = nil
+
+    // Test seam for time: when non-nil, drain() uses this as "now" instead of
+    // Date() so tests can simulate expired entries without sleeping.
+    static var nowOverride: Date? = nil
 
     public struct PendingEntry: Codable {
         public let command: RemoteCommand
@@ -14,15 +28,26 @@ public enum PendingCommandStore {
         withFileLock {
             var entries = read()
             entries.append(PendingEntry(command: command, enqueuedAt: Date()))
+            // Cap at maxEntries — drop oldest to prevent unbounded growth when
+            // the Mac is unreachable for a long time.
+            if entries.count > maxEntries {
+                entries.removeFirst(entries.count - maxEntries)
+            }
             write(entries)
         }
     }
 
+    // Drain-before-execute tradeoff: we write [] before filtering by expiry.
+    // If the process is killed between write([]) and the caller executing the
+    // commands, those commands are lost rather than re-executed on next launch.
+    // This is intentional — this store has a single consumer (the main app on
+    // reconnect) and re-executing widget volume/media commands on a fresh session
+    // is worse than losing them. Best-effort delivery is the design goal.
     public static func drain() -> [RemoteCommand] {
         withFileLock {
             let entries = read()
             write([])
-            let now = Date()
+            let now = nowOverride ?? Date()
             return entries
                 .filter { now.timeIntervalSince($0.enqueuedAt) <= expirySeconds }
                 .map(\.command)
@@ -30,26 +55,44 @@ public enum PendingCommandStore {
     }
 
     private static func read() -> [PendingEntry] {
-        guard let url = fileURL(),
-              let data = try? Data(contentsOf: url) else { return [] }
-        if let entries = try? JSONDecoder().decode([PendingEntry].self, from: data) {
-            return entries
+        guard let url = fileURL() else { return [] }
+        do {
+            let data = try Data(contentsOf: url)
+            do {
+                return try JSONDecoder().decode([PendingEntry].self, from: data)
+            } catch {
+                onError?("PendingCommandStore: corrupt JSON at \(url.lastPathComponent): \(error)")
+                return []
+            }
+        } catch {
+            // File-not-found is expected on first run; other errors are notable.
+            let nsErr = error as NSError
+            if nsErr.domain != NSCocoaErrorDomain || nsErr.code != NSFileReadNoSuchFileError {
+                onError?("PendingCommandStore: read failed: \(error)")
+            }
+            return []
         }
-        return []
     }
 
     private static func write(_ entries: [PendingEntry]) {
-        guard let url = fileURL(),
-              let data = try? JSONEncoder().encode(entries) else { return }
-        try? data.write(to: url, options: .atomic)
+        guard let url = fileURL() else {
+            onError?("PendingCommandStore: no container URL, write skipped")
+            return
+        }
+        do {
+            let data = try JSONEncoder().encode(entries)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            onError?("PendingCommandStore: write failed: \(error)")
+        }
     }
 
     private static func fileURL() -> URL? {
-        SharedState.containerURL()?.appendingPathComponent(fileName)
+        (containerURLOverride ?? SharedState.containerURL())?.appendingPathComponent(fileName)
     }
 
     private static func lockURL() -> URL? {
-        SharedState.containerURL()?.appendingPathComponent(lockFileName)
+        (containerURLOverride ?? SharedState.containerURL())?.appendingPathComponent(lockFileName)
     }
 
     @discardableResult

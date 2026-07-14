@@ -117,12 +117,12 @@ final class iOSAppState: ObservableObject {
         startKeepaliveLoop()
         remoteVM.onReconnect = { [weak self] in self?.probeOrReconnect() }
         remoteVM.resolveStoredMACAddress = { [weak ctrl] in
+            // Resolve only by matched identity — no arbitrary fallback. An
+            // unmatched display name must return nil so the caller surfaces an
+            // error/hint rather than silently waking the wrong Mac.
             let name = ctrl?.currentPeerDisplayName ?? ""
-            if let entry = PairingManager.shared.trustedMac(forDisplayName: name) {
-                return PairingManager.shared.macAddress(for: entry.macID)
-                    ?? PairingManager.shared.anyStoredMACAddress()
-            }
-            return PairingManager.shared.anyStoredMACAddress()
+            guard let entry = PairingManager.shared.trustedMac(forDisplayName: name) else { return nil }
+            return PairingManager.shared.macAddress(for: entry.macID)
         }
         remoteVM.refreshStoredMACAddress()
 
@@ -158,16 +158,46 @@ final class iOSAppState: ObservableObject {
 
     // MARK: — Widget command drain
 
+    // Trampoline token — holds a weak ref to iOSAppState so the Darwin callback
+    // closure does not extend the object's lifetime. Stored in darwinTokens so
+    // deinit can unregister each one.
+    private final class DarwinObserverToken {
+        weak var state: iOSAppState?
+        let notificationName: CFNotificationName
+        init(state: iOSAppState, notificationName: CFNotificationName) {
+            self.state = state
+            self.notificationName = notificationName
+        }
+    }
+
+    private var darwinTokens: [DarwinObserverToken] = []
+
+    deinit {
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        for token in darwinTokens {
+            CFNotificationCenterRemoveObserver(
+                center, Unmanaged.passUnretained(token).toOpaque(), token.notificationName, nil
+            )
+        }
+    }
+
     private func registerWidgetCommandObservers() {
         let names = ["volumeUp", "volumeDown", "mute", "play", "stop", "prev", "next"]
         let center = CFNotificationCenterGetDarwinNotifyCenter()
         for name in names {
+            // CFNotificationCenterAddObserver takes CFString;
+            // CFNotificationCenterRemoveObserver takes CFNotificationName.
             let cfName = "com.volumeremote.cmd.\(name)" as CFString
+            let notifName = CFNotificationName(cfName)
+            let token = DarwinObserverToken(state: self, notificationName: notifName)
+            darwinTokens.append(token)
             CFNotificationCenterAddObserver(
-                center, Unmanaged.passUnretained(self).toOpaque(),
+                center, Unmanaged.passUnretained(token).toOpaque(),
                 { _, observer, _, _, _ in
                     guard let ptr = observer else { return }
-                    let state = Unmanaged<iOSAppState>.fromOpaque(ptr).takeUnretainedValue()
+                    // The token holds a weak ref — safe if iOSAppState was deallocated.
+                    let token = Unmanaged<DarwinObserverToken>.fromOpaque(ptr).takeUnretainedValue()
+                    guard let state = token.state else { return }
                     Task { @MainActor in state.drainWidgetCommands() }
                 },
                 cfName, nil, .deliverImmediately

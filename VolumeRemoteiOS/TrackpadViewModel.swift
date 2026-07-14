@@ -3,31 +3,6 @@ import Combine
 import VolumeRemoteViewModel
 import VolumeRemoteShared
 
-// Serial FIFO for text and key-code sends. All methods and stored closures are
-// @MainActor-isolated, so no Sendable crossing occurs. The flushing flag ensures
-// only one flush Task runs at a time; items appended during a suspended await are
-// picked up by the running flush when it loops.
-@MainActor
-private final class TextSendQueue {
-    private var items: [() async -> Void] = []
-    private var flushing = false
-
-    func enqueue(_ work: @escaping () async -> Void) {
-        items.append(work)
-        guard !flushing else { return }
-        flushing = true
-        Task { await self.flush() }
-    }
-
-    private func flush() async {
-        while !items.isEmpty {
-            let work = items.removeFirst()
-            await work()
-        }
-        flushing = false
-    }
-}
-
 @MainActor
 final class TrackpadViewModel: ObservableObject {
 
@@ -48,16 +23,16 @@ final class TrackpadViewModel: ObservableObject {
     // Sync fast-path: bypasses async/await so gesture and send happen in the same RunLoop turn.
     var cursorSendSync: ((Float, Float) -> Void)?
 
-    func cursorMoved(dx: Float, dy: Float, location: CGPoint) {
-        dotPosition = location
-        dotVisible  = true
-        statusLabel = "Tracking"
-        cursorSendSync?(dx, dy)
-    }
-
     func cursorIdle() {
         dotVisible  = false
         statusLabel = "Touch to move cursor"
+    }
+
+    // Drops all queued (not yet dispatched) keystrokes. Call on disconnect/session
+    // change so stale keystrokes cannot hit a rapid reconnect.
+    func clearQueue() {
+        textQueue.clear()
+        typeBuffer = ""
     }
 
     private func showError(_ error: Error) {
