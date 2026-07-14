@@ -224,8 +224,12 @@ struct CommandHandler {
     // The first call returns 0.0 — it only establishes the baseline.
     private func sampleCPUPercent() -> Double {
         var info = rusage_info_v2()
-        let status = withUnsafeMutablePointer(to: &info) {
-            proc_pid_rusage(getpid(), RUSAGE_INFO_V2, UnsafeMutableRawPointer($0))
+        let status: Int32 = withUnsafeMutablePointer(to: &info) { ptr in
+            // rusage_info_t is void * in C → UnsafeMutableRawPointer? in Swift.
+            // proc_pid_rusage expects a pointer to that (void **), so we bind
+            // an optional raw pointer and pass its address.
+            var raw: rusage_info_t? = UnsafeMutableRawPointer(ptr)
+            return proc_pid_rusage(getpid(), RUSAGE_INFO_V2, &raw)
         }
         guard status == 0 else { return 0.0 }
 
