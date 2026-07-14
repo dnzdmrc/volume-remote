@@ -17,9 +17,10 @@ public enum PairingEffect {
     case send(RemoteEnvelope.Payload)
     case showPinPanel
     case closePinPanel
-    /// Authentication succeeded. The host persists `sharedSecret` for the
-    /// device and replies with macInfo → pinAccepted → paired (in that order).
-    case established(deviceID: UUID, deviceName: String, sessionToken: String, sharedSecret: Data)
+    /// Authentication succeeded. The host persists `sharedSecret` for the device
+    /// and replies macInfo → pinAccepted → paired(sessionToken, serverProof).
+    /// `serverProof` = HMAC-SHA256(sharedSecret, "server-proof" ‖ transcriptHash)
+    case established(deviceID: UUID, deviceName: String, sessionToken: String, sharedSecret: Data, serverProof: Data)
 }
 
 /// The pairing / re-auth state machine, extracted from the Mac app so it can
@@ -42,6 +43,7 @@ public final class PairingCoordinator<Peer: Hashable> {
     public private(set) var sessionToken: String?
     public private(set) var authenticatedPeer: Peer?
     private var pendingNonce: [Peer: Data] = [:]
+    private var pendingMacID: [Peer: UUID] = [:]
     private var lastPairingActivity: [Peer: Date] = [:]
 
     public let pinManager: PinManager
@@ -56,6 +58,11 @@ public final class PairingCoordinator<Peer: Hashable> {
     public var makeSharedSecret: () -> Data = {
         SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
     }
+    /// Computes HMAC-SHA256(secret, message) for the server proof.
+    /// Injected so tests can supply deterministic output.
+    public var makeServerProof: (_ secret: Data, _ message: Data) -> Data = { secret, message in
+        Data(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: secret)))
+    }
 
     public init(pinManager: PinManager, store: TrustedDeviceStoring) {
         self.pinManager = pinManager
@@ -68,6 +75,7 @@ public final class PairingCoordinator<Peer: Hashable> {
     public func peerConnected(_ peer: Peer, macID: UUID) -> RemoteEnvelope.Payload {
         let nonce = makeNonce()
         pendingNonce[peer] = nonce
+        pendingMacID[peer] = macID
         lastPairingActivity[peer] = now()
         return .pinChallenge(nonce: nonce, macID: macID)
     }
@@ -77,6 +85,7 @@ public final class PairingCoordinator<Peer: Hashable> {
     @discardableResult
     public func peerDisconnected(_ peer: Peer) -> Bool {
         pendingNonce.removeValue(forKey: peer)
+        pendingMacID.removeValue(forKey: peer)
         lastPairingActivity.removeValue(forKey: peer)
         guard peer == authenticatedPeer else { return false }
         invalidateSession()
@@ -95,6 +104,7 @@ public final class PairingCoordinator<Peer: Hashable> {
     public func reset() {
         invalidateSession()
         pendingNonce.removeAll()
+        pendingMacID.removeAll()
         lastPairingActivity.removeAll()
         pinManager.reset()
     }
@@ -160,13 +170,25 @@ public final class PairingCoordinator<Peer: Hashable> {
     }
 
     private func establish(peer: Peer, deviceID: UUID, deviceName: String) -> [PairingEffect] {
-        pendingNonce.removeValue(forKey: peer) // consume — a challenge answers exactly once
+        // Consume nonce and macID — a challenge authenticates exactly once.
+        let nonce = pendingNonce.removeValue(forKey: peer) ?? Data()
+        let macID = pendingMacID.removeValue(forKey: peer) ?? UUID()
         let token = makeSessionToken()
         sessionToken = token
         authenticatedPeer = peer
+        let sharedSecret = makeSharedSecret()
+        // Server proof: HMAC-SHA256(sharedSecret, "server-proof" ‖ transcriptHash)
+        // The transcript binds the nonce, both device identities, and the
+        // protocol version so a proof from a different session cannot be replayed.
+        let transcriptHash = RemoteEnvelope.pairingTranscriptHash(
+            nonce: nonce, deviceID: deviceID, macID: macID,
+            protocolVersion: RemoteEnvelope.currentVersion
+        )
+        let proofMessage = Data("server-proof".utf8) + transcriptHash
+        let serverProof = makeServerProof(sharedSecret, proofMessage)
         return [
             .closePinPanel,
-            .established(deviceID: deviceID, deviceName: deviceName, sessionToken: token, sharedSecret: makeSharedSecret()),
+            .established(deviceID: deviceID, deviceName: deviceName, sessionToken: token, sharedSecret: sharedSecret, serverProof: serverProof),
         ]
     }
 

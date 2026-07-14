@@ -8,7 +8,6 @@ import VolumeRemoteViewModel
 @MainActor
 final class RemoteController: NSObject, RemoteControlling {
     let client: iOSTransportClient
-    private(set) var sessionToken: String?
     var onAuthenticated: (() -> Void)?
     var onPinRequired: ((_ macName: String) -> Void)?
     var onPinAccepted: (() -> Void)?
@@ -16,108 +15,101 @@ final class RemoteController: NSObject, RemoteControlling {
     var onPinLocked: ((_ macName: String) -> Void)?
     var onPinResponseTimeout: ((_ macName: String) -> Void)?
     var currentPeerDisplayName: String = ""
-    private var pendingNonce: Data?
-    private var pendingDeviceSecret: Data?
-    private var pendingMacID: UUID?
-    private var pendingWifiMAC: String?
+
+    private let coordinator = ClientPairingCoordinator()
     private var pendingContinuations: [UUID: CheckedContinuation<RemoteEnvelope, Error>] = [:]
     private var pendingTimeouts: [UUID: Task<Void, Never>] = [:]
     private var pinResponseTimeoutTask: Task<Void, Never>?
 
+    var sessionToken: String? { coordinator.sessionToken }
+
     init(displayName: String = ProcessInfo.processInfo.hostName) {
         client = iOSTransportClient(displayName: displayName)
         super.init()
+        coordinator.deviceID = { PairingManager.shared.myDeviceID }
+        coordinator.deviceName = { UIDevice.current.name }
+        coordinator.lookupSecret = { macID in PairingManager.shared.sharedSecret(for: macID) }
         client.onResponse = { [weak self] envelope in
             self?.handleResponse(envelope)
         }
     }
 
     private func handleResponse(_ envelope: RemoteEnvelope) {
-        switch envelope.payload {
-        case .pinChallenge(let nonce, let macID):
-            pendingNonce = nonce
-            pendingMacID = macID
-            let peerName = currentPeerDisplayName
-            if let secret = PairingManager.shared.sharedSecret(for: macID) {
-                let hmac = HMAC<SHA256>.authenticationCode(for: nonce, using: SymmetricKey(data: secret))
-                sendPinSubmit(pin: "", response: Data(hmac))
-            } else {
-                onPinRequired?(peerName)
-            }
-            return
+        let peerName = currentPeerDisplayName
+        let effects = coordinator.handle(
+            payload: envelope.payload,
+            peerName: peerName,
+            protocolVersion: envelope.protocolVersion
+        )
+        for effect in effects {
+            switch effect {
+            case .sendPinSubmit(let pin, let deviceID, let name, let response):
+                let outbound = RemoteEnvelope(
+                    payload: .pinSubmit(pin: pin, deviceID: deviceID, deviceName: name, response: response)
+                )
+                do {
+                    try client.send(outbound)
+                    startPinResponseTimeout()
+                } catch {
+                    cancelPinResponseTimeout()
+                    onPinResponseTimeout?(peerName)
+                }
 
-        case .pinResyncRequired:
-            cancelPinResponseTimeout()
-            let peerName = currentPeerDisplayName
-            if let macID = pendingMacID {
-                PairingManager.shared.clearSecret(for: macID)
-            }
-            onPinRequired?(peerName)
-            return
+            case .notifyPinRequired(let macName):
+                onPinRequired?(macName)
 
-        case .pinAccepted(let deviceSecret):
-            cancelPinResponseTimeout()
-            pendingDeviceSecret = deviceSecret
-            onPinAccepted?()
-            return
+            case .notifyPinAccepted:
+                cancelPinResponseTimeout()
+                onPinAccepted?()
 
-        case .pinRejected(let attemptsRemaining):
-            cancelPinResponseTimeout()
-            onPinRejected?(currentPeerDisplayName, attemptsRemaining)
-            return
-
-        case .pinLocked:
-            cancelPinResponseTimeout()
-            onPinLocked?(currentPeerDisplayName)
-            return
-
-        case .paired(let token):
-            cancelPinResponseTimeout()
-            if sessionToken == token {
-                onAuthenticated?()
-                return
-            }
-            guard sessionToken == nil else { return }
-            sessionToken = token
-            let peerName = currentPeerDisplayName
-            if let macID = pendingMacID {
+            case .notifyAuthenticated(let token, let macID, let wifiMAC, let deviceSecret):
+                cancelPinResponseTimeout()
                 if PairingManager.shared.isTrusted(macID: macID) {
-                    // Resync: only update secret if we actually received a new one.
-                    // Writing Data() here would corrupt the keychain entry and cause
-                    // every subsequent silent HMAC auth to fail → pinResyncRequired loop.
-                    if let secret = pendingDeviceSecret, !secret.isEmpty {
-                        PairingManager.shared.updateSecret(secret, for: macID)
+                    // Re-auth: only update if a fresh secret arrived.
+                    if !deviceSecret.isEmpty {
+                        PairingManager.shared.updateSecret(deviceSecret, for: macID)
                     }
-                    PairingManager.shared.updateMAC(pendingWifiMAC, for: macID)
+                    PairingManager.shared.updateMAC(wifiMAC, for: macID)
                     PairingManager.shared.updateDisplayName(peerName, for: macID)
                 } else {
-                    // Fresh pair: only persist a non-empty secret.
-                    // If pendingDeviceSecret is nil the Mac didn't send pinAccepted before
-                    // paired (protocol violation) — save with empty and let resync fix it.
                     PairingManager.shared.save(PairingManager.TrustedMac(
                         macID: macID,
                         peerDisplayName: peerName,
-                        wifiMACAddress: pendingWifiMAC,
+                        wifiMACAddress: wifiMAC,
                         pairedAt: Date(),
-                        sharedSecret: pendingDeviceSecret ?? Data()
+                        sharedSecret: deviceSecret
                     ))
                 }
+                onAuthenticated?()
+
+            case .notifyPinRejected(let remaining):
+                cancelPinResponseTimeout()
+                onPinRejected?(peerName, remaining)
+
+            case .notifyPinLocked:
+                cancelPinResponseTimeout()
+                onPinLocked?(peerName)
+
+            case .notifyResyncRequired:
+                cancelPinResponseTimeout()
+                if case .challenged(_, let macID) = coordinator.phase {
+                    PairingManager.shared.clearSecret(for: macID)
+                }
+                onPinRequired?(peerName)
+
+            case .protocolViolation:
+                // Coordinator already reset to idle; cancel any pending timeout.
+                cancelPinResponseTimeout()
             }
-            pendingDeviceSecret = nil
-            pendingMacID = nil
-            pendingWifiMAC = nil
-            onAuthenticated?()
-            return
+        }
 
-        case .macInfo(let info):
-            pendingMacID = info.macID
-            pendingWifiMAC = info.wifiMACAddress
+        // Route non-pairing responses to waiting continuations.
+        switch envelope.payload {
+        case .macInfo, .pinChallenge, .pinAccepted, .paired, .pinRejected, .pinLocked, .pinResyncRequired:
             return
-
         default:
             break
         }
-
         guard let continuation = pendingContinuations.removeValue(forKey: envelope.id) else { return }
         pendingTimeouts.removeValue(forKey: envelope.id)?.cancel()
         if case .error(let err) = envelope.payload {
@@ -128,7 +120,22 @@ final class RemoteController: NSObject, RemoteControlling {
     }
 
     func submitPIN(_ pin: String) {
-        sendPinSubmit(pin: pin, response: Data())
+        let peerName = currentPeerDisplayName
+        let effects = coordinator.submitPIN(pin)
+        for effect in effects {
+            if case .sendPinSubmit(let p, let deviceID, let name, let response) = effect {
+                let outbound = RemoteEnvelope(
+                    payload: .pinSubmit(pin: p, deviceID: deviceID, deviceName: name, response: response)
+                )
+                do {
+                    try client.send(outbound)
+                    startPinResponseTimeout()
+                } catch {
+                    cancelPinResponseTimeout()
+                    onPinResponseTimeout?(peerName)
+                }
+            }
+        }
     }
 
     /// If the Mac never answers a PIN submit (e.g. its MPC session died while the
@@ -148,30 +155,11 @@ final class RemoteController: NSObject, RemoteControlling {
         pinResponseTimeoutTask = nil
     }
 
-    private func sendPinSubmit(pin: String, response: Data) {
-        let envelope = RemoteEnvelope(
-            payload: .pinSubmit(
-                pin: pin,
-                deviceID: PairingManager.shared.myDeviceID,
-                deviceName: UIDevice.current.name,
-                response: response
-            ),
-            protocolVersion: RemoteEnvelope.currentVersion
-        )
-        do {
-            try client.send(envelope)
-            // The timer only makes sense once the submit actually left the
-            // device; on send failure the retry surface fires immediately
-            // instead, and no second timeout must follow it.
-            startPinResponseTimeout()
-        } catch {
-            cancelPinResponseTimeout()
-            onPinResponseTimeout?(currentPeerDisplayName)
-        }
-    }
-
+    /// Full reset on disconnect — clears all pending handshake state so the next
+    /// session starts clean. Failing to do this leaks stale nonce/secret fields
+    /// into the next peer connection, enabling state-confusion attacks.
     func handleDisconnect() {
-        sessionToken = nil
+        coordinator.reset()
         cancelPinResponseTimeout()
         for id in Array(pendingContinuations.keys) {
             cancelPendingRequest(id: id, error: RemoteControllerError.disconnected)
@@ -186,7 +174,7 @@ final class RemoteController: NSObject, RemoteControlling {
 
     private func sendAndWait(command: RemoteCommand, reliable: Bool = true, timeoutSec: Double = 8) async throws -> RemoteEnvelope {
         guard let sessionToken else { throw RemoteControllerError.notPaired }
-        let envelope = RemoteEnvelope(payload: .command(command), sessionToken: sessionToken, protocolVersion: command.requiredProtocolVersion)
+        let envelope = RemoteEnvelope(payload: .command(command), sessionToken: sessionToken)
         let id = envelope.id
         return try await withTaskCancellationHandler(operation: {
             try await withCheckedThrowingContinuation { continuation in
@@ -281,7 +269,7 @@ final class RemoteController: NSObject, RemoteControlling {
     func cursorMove(dx: Float, dy: Float) async throws {
         guard let sessionToken else { return }
         let cmd = RemoteCommand.cursorMove(dx: dx, dy: dy)
-        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken, protocolVersion: cmd.requiredProtocolVersion)
+        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken)
         try client.send(envelope, reliable: false)
     }
 
@@ -296,7 +284,7 @@ final class RemoteController: NSObject, RemoteControlling {
     func cursorScroll(dy: Float) async throws {
         guard let sessionToken else { return }
         let cmd = RemoteCommand.cursorScroll(dy: dy)
-        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken, protocolVersion: cmd.requiredProtocolVersion)
+        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken)
         try client.send(envelope, reliable: false)
     }
 

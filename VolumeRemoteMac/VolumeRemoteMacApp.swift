@@ -58,10 +58,12 @@ final class AppState: ObservableObject {
                 self.isConnected = !self.server.connectedPeers.isEmpty
                 if state == .connected {
                     let challenge = self.pairing.peerConnected(peer, macID: MacIdentity.shared.macID)
-                    try? self.server.send(
-                        RemoteEnvelope(payload: challenge, protocolVersion: RemoteEnvelope.currentVersion),
-                        to: peer
-                    )
+                    do {
+                        try self.server.send(RemoteEnvelope(payload: challenge), to: peer)
+                    } catch {
+                        self.log.error("challenge send failed for peer \(peer.displayName): \(error)")
+                        self.pairing.peerDisconnected(peer)
+                    }
                     // Pre-generate PIN and show panel immediately so it's visible
                     // before iOS presents the PIN entry screen.
                     // Closes automatically on pairing success (trusted) or on disconnect.
@@ -143,39 +145,40 @@ final class AppState: ObservableObject {
         for effect in effects {
             switch effect {
             case .send(let payload):
-                try? server.send(
-                    RemoteEnvelope(payload: payload, protocolVersion: RemoteEnvelope.currentVersion),
-                    to: peer
-                )
+                do {
+                    try server.send(RemoteEnvelope(payload: payload), to: peer)
+                } catch {
+                    log.error("pairing send failed (\(String(describing: payload))): \(error)")
+                    pairing.invalidateSession()
+                }
             case .showPinPanel:
                 PairingPanel.shared.show(pinManager: pinManager)
             case .closePinPanel:
                 PairingPanel.shared.close()
-            case .established(let deviceID, _, let sessionToken, let sharedSecret):
-                finishPairing(peer: peer, deviceID: deviceID, sessionToken: sessionToken, sharedSecret: sharedSecret)
+            case .established(let deviceID, _, let sessionToken, let sharedSecret, let serverProof):
+                finishPairing(peer: peer, deviceID: deviceID, sessionToken: sessionToken, sharedSecret: sharedSecret, serverProof: serverProof)
             }
         }
     }
 
     /// Host half of pairing completion: the ordered macInfo → pinAccepted →
     /// paired sends and the Keychain persistence the coordinator can't do.
-    private func finishPairing(peer: MCPeerID, deviceID: UUID, sessionToken: String, sharedSecret: Data) {
+    private func finishPairing(peer: MCPeerID, deviceID: UUID, sessionToken: String, sharedSecret: Data, serverProof: Data) {
         do {
             let mac = handler.getWiFiMACAddress()
-            // Send macInfo FIRST so iOS has macID before saving TrustedMac
+            // Send macInfo FIRST so iOS has macID before saving TrustedMac.
             try server.send(
-                RemoteEnvelope(
-                    payload: .macInfo(MacInfoPayload(wifiMACAddress: mac, macID: MacIdentity.shared.macID)),
-                    protocolVersion: RemoteEnvelope.currentVersion
-                ),
+                RemoteEnvelope(payload: .macInfo(MacInfoPayload(wifiMACAddress: mac, macID: MacIdentity.shared.macID))),
                 to: peer
             )
             try server.send(
-                RemoteEnvelope(payload: .pinAccepted(deviceSecret: sharedSecret), protocolVersion: RemoteEnvelope.currentVersion),
+                RemoteEnvelope(payload: .pinAccepted(deviceSecret: sharedSecret)),
                 to: peer
             )
+            // paired now carries the server proof so iOS can verify the Mac
+            // knows the rotated secret before committing it to the Keychain.
             try server.send(
-                RemoteEnvelope(payload: .paired(sessionToken: sessionToken), protocolVersion: RemoteEnvelope.currentVersion),
+                RemoteEnvelope(payload: .paired(sessionToken: sessionToken, serverProof: serverProof)),
                 to: peer
             )
             TrustedDeviceStore.shared.updateSecret(sharedSecret, for: deviceID)

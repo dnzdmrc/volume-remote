@@ -25,6 +25,8 @@ public enum TransportError: Error, Sendable {
     case notConnected
     case versionMismatch(remote: Int, local: Int)
     case oversizedPacket(bytes: Int)
+    /// The envelope claims a protocolVersion too low for the command it carries.
+    case commandVersionMismatch(claimed: Int, required: Int)
 }
 
 // MARK: - MacTransportServer
@@ -117,6 +119,11 @@ extension MacTransportServer: MCSessionDelegate {
             let envelope = try _decode(data)
             guard envelope.protocolVersion <= RemoteEnvelope.currentVersion else {
                 let err = TransportError.versionMismatch(remote: envelope.protocolVersion, local: RemoteEnvelope.currentVersion)
+                onInvalidPacket?(data, err)
+                return
+            }
+            if let v = envelope.commandVersionViolation() {
+                let err = TransportError.commandVersionMismatch(claimed: v.claimed, required: v.required)
                 onInvalidPacket?(data, err)
                 return
             }
@@ -264,6 +271,11 @@ extension iOSTransportClient: MCSessionDelegate {
             let envelope = try _decode(data)
             guard envelope.protocolVersion <= RemoteEnvelope.currentVersion else {
                 let err = TransportError.versionMismatch(remote: envelope.protocolVersion, local: RemoteEnvelope.currentVersion)
+                DispatchQueue.main.async { [weak self] in self?.onInvalidPacket?(data, err) }
+                return
+            }
+            if let v = envelope.commandVersionViolation() {
+                let err = TransportError.commandVersionMismatch(claimed: v.claimed, required: v.required)
                 DispatchQueue.main.async { [weak self] in self?.onInvalidPacket?(data, err) }
                 return
             }
