@@ -58,10 +58,12 @@ final class AppState: ObservableObject {
                 self.isConnected = !self.server.connectedPeers.isEmpty
                 if state == .connected {
                     let challenge = self.pairing.peerConnected(peer, macID: MacIdentity.shared.macID)
-                    try? self.server.send(
-                        RemoteEnvelope(payload: challenge),
-                        to: peer
-                    )
+                    do {
+                        try self.server.send(RemoteEnvelope(payload: challenge), to: peer)
+                    } catch {
+                        self.log.error("challenge send failed for peer \(peer.displayName): \(error)")
+                        self.pairing.peerDisconnected(peer)
+                    }
                     // Pre-generate PIN and show panel immediately so it's visible
                     // before iOS presents the PIN entry screen.
                     // Closes automatically on pairing success (trusted) or on disconnect.
@@ -143,10 +145,12 @@ final class AppState: ObservableObject {
         for effect in effects {
             switch effect {
             case .send(let payload):
-                try? server.send(
-                    RemoteEnvelope(payload: payload),
-                    to: peer
-                )
+                do {
+                    try server.send(RemoteEnvelope(payload: payload), to: peer)
+                } catch {
+                    log.error("pairing send failed (\(String(describing: payload))): \(error)")
+                    pairing.invalidateSession()
+                }
             case .showPinPanel:
                 PairingPanel.shared.show(pinManager: pinManager)
             case .closePinPanel:
