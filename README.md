@@ -139,7 +139,8 @@ iOS                                        Mac
  │  .pinSubmit(pin, deviceID) ───────────► │  validates PIN (single-use)
  │  .macInfo(wifiMAC, macID) ◄───────────  │
  │  .pinAccepted(deviceSecret) ◄─────────  │  fresh 256-bit shared secret
- │  .paired(sessionToken: T) ◄───────────  │  device added to trust store
+ │  .paired(token, serverProof) ◄────────  │  server proves knowledge of secret
+ │  iOS verifies serverProof              │  (see mutual auth below)
  │  (all commands carry token T) ─────────►│  CommandDispatcher validates T
 ```
 
@@ -150,10 +151,14 @@ iOS                                        Mac
  │  MPC invite ──────────────────────────► │  MPC layer auto-accepts
  │  .pinChallenge(nonce, macID) ◄────────  │  fresh 32-byte nonce
  │  .pinSubmit("", HMAC(secret, nonce)) ──►│  verifies HMAC-SHA256 against the
- │  .macInfo / .pinAccepted / .paired ◄──  │  stored secret; rotates it, pairs
+ │  .macInfo / .pinAccepted              ◄──│  stored secret; rotates it
+ │  .paired(token, serverProof) ◄────────  │  proof binds nonce + identities
+ │  iOS verifies serverProof + stores     │
 ```
 
-The session token is per-session and in-memory — discarded on disconnect or app restart. Device trust persists: every successful pairing issues a fresh 256-bit shared secret, stored in the Keychain on both devices (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`) and used for the silent HMAC-SHA256 challenge-response on the next connect. A PIN is only needed for the first pairing, after "Unpair All Devices", after a PIN lockout, or when secrets drift out of sync (the Mac replies `.pinResyncRequired` and iOS falls back to PIN entry). A wrong PIN returns `.pinRejected(attemptsRemaining)`; three failures lock pairing (`.pinLocked`) until it is reset from the Mac menu bar. Peers that fail to authenticate within ~65 s are kicked. `pairingInFlight` is guarded with `NSLock` so simultaneous invitations from two peers can't race.
+**Mutual authentication (v11+):** after verifying the PIN or HMAC, the Mac sends a server proof in the `paired` envelope: `HMAC-SHA256(rotatedSecret, "server-proof" ‖ SHA-256(nonce ‖ deviceID ‖ macID ‖ protocolVersion))`. The transcript hash binds both device identities and the challenge nonce so a proof from a previous session cannot be replayed. iOS verifies the proof via `ClientPairingCoordinator` before persisting the rotated secret in the Keychain; a bad proof resets the handshake.
+
+**Session token:** per-session UUID token, in-memory only, discarded on disconnect or app restart. The Mac compares it with fixed-length `SHA256` digest equality rather than direct string comparison to avoid timing side-channels. Device trust persists: every successful pairing issues a fresh 256-bit shared secret, stored in the Keychain on both devices (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`) and used for the silent HMAC-SHA256 challenge-response on the next connect. A PIN is only needed for the first pairing, after "Unpair All Devices", after a PIN lockout, or when secrets drift out of sync (the Mac replies `.pinResyncRequired` and iOS falls back to PIN entry). A wrong PIN returns `.pinRejected(attemptsRemaining)`; three failures lock pairing (`.pinLocked`) until it is reset from the Mac menu bar. Peers that fail to authenticate within ~65 s are kicked. `pairingInFlight` is guarded with `NSLock` so simultaneous invitations from two peers can't race.
 
 ## Layout
 
