@@ -10,7 +10,7 @@ struct MediaControlRow: View {
             mediaButton(symbol: "backward.fill", size: 20, isAccent: false) {
                 vm.mediaPrev()
             }
-            .accessibilityLabel("Previous track")
+            .accessibilityLabel("Rewind 10 seconds")
 
             mediaButton(symbol: vm.isPlaying ? "pause.fill" : "play.fill", size: 26, isAccent: true) {
                 vm.mediaTogglePlayPause()
@@ -26,7 +26,7 @@ struct MediaControlRow: View {
             mediaButton(symbol: "forward.fill", size: 20, isAccent: false) {
                 vm.mediaNext()
             }
-            .accessibilityLabel("Next track")
+            .accessibilityLabel("Forward 10 seconds")
         }
     }
 
