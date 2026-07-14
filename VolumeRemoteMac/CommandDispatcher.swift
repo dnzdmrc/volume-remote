@@ -45,10 +45,16 @@ final class CommandDispatcher {
             case .runningAppsGet:
                 return .runningApps(handler.getRunningApps())
             case .appActivate(let bundleID):
-                handler.appActivate(bundleID: bundleID)
+                guard handler.appActivate(bundleID: bundleID) else {
+                    return .error(RemoteError(commandId: commandId,
+                                              message: "No running app with bundleID \(bundleID)"))
+                }
                 return .ack(CommandAck(commandId: commandId, success: true))
             case .appQuit(let bundleID):
-                handler.appQuit(bundleID: bundleID)
+                guard handler.appQuit(bundleID: bundleID) else {
+                    return .error(RemoteError(commandId: commandId,
+                                              message: "No running app with bundleID \(bundleID)"))
+                }
                 return .ack(CommandAck(commandId: commandId, success: true))
             case .appLaunch(let app):
                 try handler.appLaunch(app)

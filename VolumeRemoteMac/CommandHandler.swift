@@ -240,16 +240,21 @@ struct CommandHandler {
         }
     }
 
-    func appActivate(bundleID: String) {
-        NSWorkspace.shared.runningApplications
-            .first { $0.bundleIdentifier == bundleID }?
-            .activate()
+    @discardableResult
+    func appActivate(bundleID: String) -> Bool {
+        guard let app = NSWorkspace.shared.runningApplications
+            .first(where: { $0.bundleIdentifier == bundleID }) else { return false }
+        app.activate()
+        return true
     }
 
-    func appQuit(bundleID: String) {
-        NSWorkspace.shared.runningApplications
+    @discardableResult
+    func appQuit(bundleID: String) -> Bool {
+        let matches = NSWorkspace.shared.runningApplications
             .filter { $0.bundleIdentifier == bundleID }
-            .forEach { $0.terminate() }
+        guard !matches.isEmpty else { return false }
+        matches.forEach { $0.terminate() }
+        return true
     }
 
     // MARK: - Cursor / trackpad
