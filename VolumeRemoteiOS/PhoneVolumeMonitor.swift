@@ -6,10 +6,15 @@ import AVFoundation
 ///
 /// Automatically re-arms after AVAudioSession interruptions (phone calls, Siri,
 /// other apps taking audio focus) so the user never needs to re-toggle mirror mode.
+///
+/// All mutable state and callbacks are @MainActor-isolated. KVO and interruption
+/// callbacks hop onto the main actor via Task { @MainActor ... } before touching
+/// any stored properties.
+@MainActor
 final class PhoneVolumeMonitor {
 
     private var observation: NSKeyValueObservation?
-    private var debounceWork: DispatchWorkItem?
+    private var debounceTask: Task<Void, Never>?
     private var lastSentVolume: Float = -1.0
     private let onChange: (Float) -> Void
 
@@ -29,8 +34,9 @@ final class PhoneVolumeMonitor {
             \.outputVolume,
             options: [.new]
         ) { [weak self] _, change in
-            guard let self, let newValue = change.newValue else { return }
-            self.handleVolumeChange(newValue)
+            guard let newValue = change.newValue else { return }
+            // KVO fires on an arbitrary queue; hop to main actor before touching state.
+            Task { @MainActor [weak self] in self?.handleVolumeChange(newValue) }
         }
 
         NotificationCenter.default.removeObserver(self,
@@ -46,8 +52,8 @@ final class PhoneVolumeMonitor {
             name: AVAudioSession.interruptionNotification, object: nil)
         observation?.invalidate()
         observation = nil
-        debounceWork?.cancel()
-        debounceWork = nil
+        debounceTask?.cancel()
+        debounceTask = nil
         lastSentVolume = -1.0
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
@@ -59,23 +65,19 @@ final class PhoneVolumeMonitor {
             let type = AVAudioSession.InterruptionType(rawValue: typeRaw),
             type == .ended
         else { return }
-        DispatchQueue.main.async { [weak self] in self?.start() }
+        // Interruption notifications arrive on main; hop explicitly for clarity.
+        Task { @MainActor [weak self] in self?.start() }
     }
 
     private func handleVolumeChange(_ newVolume: Float) {
         guard abs(newVolume - lastSentVolume) > 0.009 else { return }
-
-        debounceWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.lastSentVolume = newVolume
-            DispatchQueue.main.async { self.onChange(newVolume) }
+        debounceTask?.cancel()
+        debounceTask = Task {
+            try? await Task.sleep(nanoseconds: 80_000_000)
+            guard !Task.isCancelled else { return }
+            lastSentVolume = newVolume
+            onChange(newVolume)
         }
-        debounceWork = work
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(
-            deadline: .now() + 0.08,
-            execute: work
-        )
     }
 }
 #endif
