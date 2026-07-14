@@ -13,7 +13,12 @@
 - [ ] Mac app builds (`xcodebuild -scheme VolumeRemoteMac build`)
 - [ ] iOS app builds (`xcodebuild -scheme VolumeRemoteiOS -sdk iphoneos build`)
 - [ ] Manual test: volume ring adjusts Mac volume in real time
-- [ ] Manual test: pairing dialog appears and session token is validated
+- [ ] Manual test: PIN panel appears on first pairing; session token validated on every command
+- [ ] Manual test: silent HMAC re-auth works on reconnect (no PIN prompt for trusted device)
+- [ ] Manual test: widgets display current volume/status (small + medium)
+- [ ] Manual test: trackpad tab — two-finger scroll, long-press right-click
+- [ ] Manual test: deck tab — system actions (Mission Control, Spotlight, Lock Screen) fire correctly
+- [ ] Manual test: app-chip shortcuts trigger expected key combos on Mac
 
 ## Notes for reviewer
 

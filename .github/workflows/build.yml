@@ -6,9 +6,17 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -38,4 +46,22 @@ jobs:
             build
 
       - name: Test shared package
-        run: swift test --package-path VolumeRemoteShared
+        run: swift test --package-path VolumeRemoteShared --enable-code-coverage
+
+      - name: Coverage summary
+        run: |
+          COV_PATH=$(swift test --package-path VolumeRemoteShared --show-codecov-path 2>/dev/null || true)
+          if [ -n "$COV_PATH" ] && [ -f "$COV_PATH" ]; then
+            echo "Coverage JSON: $COV_PATH"
+            python3 -c "
+          import json, sys
+          with open('$COV_PATH') as f:
+              data = json.load(f)
+          totals = data.get('data', [{}])[0].get('totals', {})
+          lines = totals.get('lines', {})
+          pct = lines.get('percent', 'n/a')
+          print(f'Line coverage: {pct:.1f}%' if isinstance(pct, float) else f'Line coverage: {pct}')
+          "
+          else
+            echo "Coverage data not found; skipping summary."
+          fi
