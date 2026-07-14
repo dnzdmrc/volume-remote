@@ -15,6 +15,8 @@ struct MascotView: View {
     var inkColor: Color  = Color(hex: "282B4A")
     var enableIdleAnimations: Bool = true
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // Base perpetual motion
     @State private var bobOffset:    CGFloat     = 0
     @State private var tiltAngle:    Double      = 0
@@ -120,7 +122,7 @@ struct MascotView: View {
         .contentShape(Circle())
         .onTapGesture { triggerTap() }
         .onAppear {
-            guard enableIdleAnimations else { return }
+            guard enableIdleAnimations, !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
                 bobOffset = -4
                 tiltAngle = 1.5
@@ -130,7 +132,7 @@ struct MascotView: View {
             }
         }
         .task {
-            guard enableIdleAnimations else { return }
+            guard enableIdleAnimations, !reduceMotion else { return }
             while !Task.isCancelled {
                 let wait = UInt64.random(in: 7_000_000_000...12_000_000_000)
                 try? await Task.sleep(nanoseconds: wait)
