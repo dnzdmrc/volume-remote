@@ -3,6 +3,31 @@ import Combine
 import VolumeRemoteViewModel
 import VolumeRemoteShared
 
+// Serial FIFO for text and key-code sends. All methods and stored closures are
+// @MainActor-isolated, so no Sendable crossing occurs. The flushing flag ensures
+// only one flush Task runs at a time; items appended during a suspended await are
+// picked up by the running flush when it loops.
+@MainActor
+private final class TextSendQueue {
+    private var items: [() async -> Void] = []
+    private var flushing = false
+
+    func enqueue(_ work: @escaping () async -> Void) {
+        items.append(work)
+        guard !flushing else { return }
+        flushing = true
+        Task { await self.flush() }
+    }
+
+    private func flush() async {
+        while !items.isEmpty {
+            let work = items.removeFirst()
+            await work()
+        }
+        flushing = false
+    }
+}
+
 @MainActor
 final class TrackpadViewModel: ObservableObject {
 
@@ -14,7 +39,7 @@ final class TrackpadViewModel: ObservableObject {
     @Published var errorBanner: ErrorBanner?
 
     private let remote: any TrackpadControlling & SystemControlling
-
+    private let textQueue = TextSendQueue()
 
     init(remote: any TrackpadControlling & SystemControlling) {
         self.remote = remote
@@ -79,15 +104,16 @@ final class TrackpadViewModel: ObservableObject {
 
     func appendText(_ text: String) {
         typeBuffer += text
-        Task {
+        textQueue.enqueue { [weak self] in
+            guard let self else { return }
             var remaining = text
             while !remaining.isEmpty {
                 let chunk = String(remaining.prefix(256))
                 remaining = String(remaining.dropFirst(chunk.count))
                 do {
-                    try await remote.typeText(chunk)
+                    try await self.remote.typeText(chunk)
                 } catch {
-                    showError(error)
+                    self.showError(error)
                     break
                 }
             }
@@ -96,7 +122,10 @@ final class TrackpadViewModel: ObservableObject {
 
     func backspace() {
         if !typeBuffer.isEmpty { typeBuffer.removeLast() }
-        Task { do { try await remote.keyCode(51, modifiers: 0) } catch { showError(error) } }
+        textQueue.enqueue { [weak self] in
+            guard let self else { return }
+            do { try await self.remote.keyCode(51, modifiers: 0) } catch { self.showError(error) }
+        }
     }
 
     func clearBuffer() {
@@ -104,22 +133,34 @@ final class TrackpadViewModel: ObservableObject {
     }
 
     func pressReturn() {
-        Task { do { try await remote.keyCode(36, modifiers: 0) } catch { showError(error) } }
+        textQueue.enqueue { [weak self] in
+            guard let self else { return }
+            do { try await self.remote.keyCode(36, modifiers: 0) } catch { self.showError(error) }
+        }
         clearBuffer()
     }
 
     func pressEscape() {
         clearBuffer()
-        Task { do { try await remote.keyCode(53, modifiers: 0) } catch { showError(error) } }
+        textQueue.enqueue { [weak self] in
+            guard let self else { return }
+            do { try await self.remote.keyCode(53, modifiers: 0) } catch { self.showError(error) }
+        }
     }
 
     func pressTab() {
         typeBuffer += "\t"
-        Task { do { try await remote.keyCode(48, modifiers: 0) } catch { showError(error) } }
+        textQueue.enqueue { [weak self] in
+            guard let self else { return }
+            do { try await self.remote.keyCode(48, modifiers: 0) } catch { self.showError(error) }
+        }
     }
 
     func pressArrow(code: Int) {
-        Task { do { try await remote.keyCode(code, modifiers: 0) } catch { showError(error) } }
+        textQueue.enqueue { [weak self] in
+            guard let self else { return }
+            do { try await self.remote.keyCode(code, modifiers: 0) } catch { self.showError(error) }
+        }
     }
 
     func toggleKeyboard() {
