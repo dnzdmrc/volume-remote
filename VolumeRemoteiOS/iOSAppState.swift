@@ -158,16 +158,43 @@ final class iOSAppState: ObservableObject {
 
     // MARK: — Widget command drain
 
+    // Trampoline token — holds a weak ref to iOSAppState so the Darwin callback
+    // closure does not extend the object's lifetime. Stored in darwinTokens so
+    // deinit can unregister each one.
+    private final class DarwinObserverToken {
+        weak var state: iOSAppState?
+        let name: CFString
+        init(state: iOSAppState, name: CFString) {
+            self.state = state
+            self.name = name
+        }
+    }
+
+    private var darwinTokens: [DarwinObserverToken] = []
+
+    deinit {
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        for token in darwinTokens {
+            CFNotificationCenterRemoveObserver(
+                center, Unmanaged.passUnretained(token).toOpaque(), token.name, nil
+            )
+        }
+    }
+
     private func registerWidgetCommandObservers() {
         let names = ["volumeUp", "volumeDown", "mute", "play", "stop", "prev", "next"]
         let center = CFNotificationCenterGetDarwinNotifyCenter()
         for name in names {
             let cfName = "com.volumeremote.cmd.\(name)" as CFString
+            let token = DarwinObserverToken(state: self, name: cfName)
+            darwinTokens.append(token)
             CFNotificationCenterAddObserver(
-                center, Unmanaged.passUnretained(self).toOpaque(),
+                center, Unmanaged.passUnretained(token).toOpaque(),
                 { _, observer, _, _, _ in
                     guard let ptr = observer else { return }
-                    let state = Unmanaged<iOSAppState>.fromOpaque(ptr).takeUnretainedValue()
+                    // The token holds a weak ref — safe if iOSAppState was deallocated.
+                    let token = Unmanaged<DarwinObserverToken>.fromOpaque(ptr).takeUnretainedValue()
+                    guard let state = token.state else { return }
                     Task { @MainActor in state.drainWidgetCommands() }
                 },
                 cfName, nil, .deliverImmediately
