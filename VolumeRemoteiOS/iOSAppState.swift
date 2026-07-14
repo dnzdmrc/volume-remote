@@ -163,10 +163,10 @@ final class iOSAppState: ObservableObject {
     // deinit can unregister each one.
     private final class DarwinObserverToken {
         weak var state: iOSAppState?
-        let name: CFString
-        init(state: iOSAppState, name: CFString) {
+        let notificationName: CFNotificationName
+        init(state: iOSAppState, notificationName: CFNotificationName) {
             self.state = state
-            self.name = name
+            self.notificationName = notificationName
         }
     }
 
@@ -176,7 +176,7 @@ final class iOSAppState: ObservableObject {
         let center = CFNotificationCenterGetDarwinNotifyCenter()
         for token in darwinTokens {
             CFNotificationCenterRemoveObserver(
-                center, Unmanaged.passUnretained(token).toOpaque(), token.name, nil
+                center, Unmanaged.passUnretained(token).toOpaque(), token.notificationName, nil
             )
         }
     }
@@ -185,8 +185,11 @@ final class iOSAppState: ObservableObject {
         let names = ["volumeUp", "volumeDown", "mute", "play", "stop", "prev", "next"]
         let center = CFNotificationCenterGetDarwinNotifyCenter()
         for name in names {
+            // CFNotificationCenterAddObserver takes CFString;
+            // CFNotificationCenterRemoveObserver takes CFNotificationName.
             let cfName = "com.volumeremote.cmd.\(name)" as CFString
-            let token = DarwinObserverToken(state: self, name: cfName)
+            let notifName = CFNotificationName(cfName)
+            let token = DarwinObserverToken(state: self, notificationName: notifName)
             darwinTokens.append(token)
             CFNotificationCenterAddObserver(
                 center, Unmanaged.passUnretained(token).toOpaque(),
