@@ -21,7 +21,7 @@ let package = Package(
         ),
         .target(
             name: "VolumeRemoteViewModel",
-            dependencies: ["VolumeRemoteShared", "VolumeRemoteTransport"],
+            dependencies: ["VolumeRemoteShared"],
             path: "Sources/VolumeRemoteViewModel"
         ),
         .testTarget(

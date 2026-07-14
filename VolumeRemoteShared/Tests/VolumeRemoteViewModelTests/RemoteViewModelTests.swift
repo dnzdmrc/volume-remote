@@ -17,7 +17,12 @@ final class MockRemote: RemoteControlling {
 
     func volumeGet() async throws -> VolumeState { volumeGetResult }
 
+    var volumeSetCallCount = 0
+    var volumeSetBehavior: ((Int) async throws -> VolumeState)?
+
     func volumeSet(_ value: Int) async throws -> VolumeState {
+        volumeSetCallCount += 1
+        if let b = volumeSetBehavior { return try await b(value) }
         volumeSetResult = VolumeState(volume: value, muted: volumeSetResult.muted)
         return volumeSetResult
     }
@@ -287,5 +292,83 @@ private struct MockTransportError: Error, LocalizedError {
         vm.endHoldVolume()
         try await Task.sleep(nanoseconds: 200_000_000) // past the 55 ms ramp interval
         #expect(vm.volume == snapshot)
+    }
+
+    // Regression for the hold-at-bound spam: once the loop hits 100 it must not
+    // keep calling volumeSet on every 55 ms tick.
+    @Test @MainActor func holdAtUpperBoundDoesNotSpamVolumeSet() async throws {
+        let mock = MockRemote()
+        mock.volumeGetResult = VolumeState(volume: 100, muted: false)
+        let vm = RemoteViewModel(remote: mock)
+        vm.volume = 100
+        vm.beginHoldVolume(up: true)
+        // Wait past 320 ms ramp + two 55 ms while-loop ticks
+        try await Task.sleep(nanoseconds: 430_000_000)
+        // Only the single initial enqueue should have fired
+        #expect(mock.volumeSetCallCount == 1)
+        vm.endHoldVolume()
+    }
+}
+
+// MARK: - applyIfChanged includes isPlaying (regression for stale-isPlaying bug)
+
+@Suite struct ApplyIfChangedTests {
+    @Test @MainActor func updatesIsPlayingWhenOnlyIsPlayingChanged() {
+        let vm = RemoteViewModel(remote: MockRemote())
+        vm.volume = 50
+        vm.muted = false
+        vm.isPlaying = false
+        vm.applyIfChanged(VolumeState(volume: 50, muted: false, isPlaying: true))
+        #expect(vm.isPlaying == true)
+    }
+
+    @Test @MainActor func skipsUpdateWhenStateUnchanged() {
+        let vm = RemoteViewModel(remote: MockRemote())
+        vm.volume = 30
+        vm.muted = true
+        vm.isPlaying = true
+        vm.applyIfChanged(VolumeState(volume: 30, muted: true, isPlaying: true))
+        #expect(vm.volume == 30)
+        #expect(vm.muted == true)
+        #expect(vm.isPlaying == true)
+    }
+}
+
+// MARK: - VolumeCommandQueue drop-on-error policy
+
+@Suite struct VolumeCommandQueueTests {
+    // A value enqueued while the queue is mid-flush on a failing call must be
+    // dropped. The next independent enqueue must start clean (only its own value fires).
+    @Test @MainActor func dropOnErrorPolicyDiscardsEnqueuedDuringFlush() async throws {
+        let mock = MockRemote()
+        var sentValues: [Int] = []
+        var callIndex = 0
+
+        mock.volumeSetBehavior = { value in
+            callIndex += 1
+            if callIndex == 1 {
+                // Slow failure — gives the test a window to enqueue a second value
+                try await Task.sleep(nanoseconds: 30_000_000)
+                throw MockTransportError()
+            }
+            sentValues.append(value)
+            return VolumeState(volume: value, muted: false)
+        }
+
+        let queue = VolumeCommandQueue()
+
+        // Start flush — volumeSet(42) will sleep 30 ms then throw
+        await queue.enqueue(42, via: mock)
+        // Enqueue 99 while the flush is suspended inside the failing volumeSet
+        try await Task.sleep(nanoseconds: 5_000_000)
+        await queue.enqueue(99, via: mock)
+        // Wait for the error to resolve (30 ms sleep + slack) so pending is cleared
+        try await Task.sleep(nanoseconds: 50_000_000)
+        // Fresh enqueue — should start a new clean flush with only this value
+        await queue.enqueue(77, via: mock)
+        try await Task.sleep(nanoseconds: 20_000_000)
+
+        #expect(!sentValues.contains(99), "value enqueued during a failing flush must be dropped")
+        #expect(sentValues.contains(77), "value enqueued after error clears must be sent")
     }
 }
