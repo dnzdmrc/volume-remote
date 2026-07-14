@@ -491,10 +491,4 @@ extension Skin {
         case .sand:   Color(hex: "f0ebe3")
         }
     }
-    var previewFg: Color {
-        switch self {
-        case .arctic, .ember: .white
-        case .sand:           Color(hex: "1c1712")
-        }
-    }
 }

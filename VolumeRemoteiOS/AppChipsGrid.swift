@@ -70,6 +70,7 @@ private struct AppChip: View {
             VStack(spacing: 6) {
                 AppLogo(app: app)
                     .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
                 Text(app.displayName)
                     .font(.system(size: ds.labelSize, weight: .medium, design: ds.fontDesign))
                     .foregroundColor(ds.fg)
@@ -91,6 +92,7 @@ private struct AppChip: View {
         }
         .buttonStyle(ChipPressStyle(pressed: $pressed))
         .animation(.easeInOut(duration: 0.12), value: pressed)
+        .accessibilityLabel("Open \(app.displayName) shortcut")
     }
 
     private var cuteChip: some View {
@@ -98,6 +100,7 @@ private struct AppChip: View {
             VStack(spacing: 6) {
                 AppLogo(app: app)
                     .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
                 Text(app.displayName)
                     .font(.system(size: ds.labelSize, weight: .semibold, design: .rounded))
                     .foregroundColor(ds.fg)
@@ -123,6 +126,7 @@ private struct AppChip: View {
         }
         .buttonStyle(ChipPressStyle(pressed: $pressed))
         .animation(ds.springAnimation, value: pressed)
+        .accessibilityLabel("Open \(app.displayName) shortcut")
         .onAppear {
             guard !appeared else { return }
             withAnimation(.spring(response: 0.45, dampingFraction: 0.62)

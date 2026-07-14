@@ -17,6 +17,8 @@ struct VolumeRing: View {
 
     // MARK: — Animation state (shared across all dial variants)
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var dotPulse:       Int     = 0
     @State private var lastDotPulse:   Date    = .distantPast
     @State private var flowerRotation: Double  = 0
@@ -25,11 +27,16 @@ struct VolumeRing: View {
     @State private var lidAngle:       Double  = 0.0
 
     var body: some View {
-        if ds.cuteMode {
-            cuteRing
-        } else {
-            normalRing
+        Group {
+            if ds.cuteMode {
+                cuteRing
+            } else {
+                normalRing
+            }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Volume")
+        .accessibilityValue(muted ? "Muted" : "\(volume) percent")
     }
 
     // MARK: — Normal ring
@@ -183,6 +190,7 @@ struct VolumeRing: View {
             }
             .rotationEffect(.degrees(flowerRotation))
             .onAppear {
+                guard !reduceMotion else { return }
                 withAnimation(.linear(duration: 90).repeatForever(autoreverses: false)) {
                     flowerRotation = 360
                 }
@@ -330,6 +338,7 @@ struct VolumeRing: View {
         }
         .frame(width: size, height: size)
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.linear(duration: 3).repeatForever(autoreverses: true)) {
                 wavePhase = .pi
             }

@@ -83,6 +83,22 @@ Run this before tagging a release or making the repo public after significant ch
 
 ## 8. Edge cases
 
-- [ ] Second iPhone attempting to pair while one is already connected gets a PIN challenge on the Mac (not silently accepted or silently rejected)
+- [ ] Second iPhone attempting to pair while one is already connected is **rejected** — Transport enforces a one-peer policy and declines the second invitation while a peer is connected; the second phone stays disconnected and does not receive a PIN challenge
 - [ ] Command with wrong session token is rejected with `Unauthorized` response — not silently dropped
 - [ ] App handles a malformed JSON envelope from a misbehaving peer without crashing
+
+---
+
+## 9. Widget lifecycle
+
+- [ ] Widget shows disconnected state within 60 s of the iOS app being killed (SharedState freshness cutoff — widget intents ignore stale state)
+- [ ] Widget commands sent while the app is killed are discarded (staleness check in WidgetIntents.swift)
+- [ ] Disconnecting during a secret rotation (mid-reconnect) does not leave the device in a broken pairing state — subsequent connect prompts PIN entry
+
+---
+
+## 10. Theme spot-checks
+
+- [ ] Sand theme: media row renders with terracotta accent on the play/pause button and correct surface2 background on prev/stop/next
+- [ ] Cute mode (any palette): media row circle borders render with ds.fg ink, shadow visible below each button
+- [ ] VoiceOver on Remote tab: VoiceOver reads "Volume, N percent" on the ring; "Increase volume, Hold to ramp continuously" / "Decrease volume, Hold to ramp continuously" on the hold buttons; "Play" or "Pause" on the toggle button

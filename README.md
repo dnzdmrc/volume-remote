@@ -6,7 +6,7 @@
 ![macOS](https://img.shields.io/badge/macOS-14%2B-blue?logo=apple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-Turn your iPhone into a wireless remote for your Mac — volume, media playback, trackpad, and system shortcuts. Peer-to-peer over Apple AWDL (the same layer as AirDrop): no router, no internet, no account required.
+Turn your iPhone into a wireless remote for your Mac — volume, media playback, trackpad, and system shortcuts. Uses MultipeerConnectivity for peer-to-peer communication: no router, no internet, no account required. MPC selects from available nearby transports (peer-to-peer Wi-Fi / AWDL, infrastructure Wi-Fi, Bluetooth) depending on what is available; in practice, enabling both Wi-Fi and Bluetooth gives the best range and reliability.
 
 ## What it does
 
@@ -20,7 +20,7 @@ Turn your iPhone into a wireless remote for your Mac — volume, media playback,
   <img src="docs/screenshots/remote-sand.png" width="170" alt="Remote — Sand theme">
 </p>
 
-The iPhone shows a volume ring and media controls. Tapping or holding the +/− buttons adjusts Mac volume in real time; the ring gives immediate visual feedback before the server ack comes back. The media buttons (play/pause, skip, stop) hit whatever app is playing — Spotify, VLC, browser tabs, anything. A **Phone Buttons → Mac** toggle mirrors the iPhone's physical volume buttons to the Mac.
+The iPhone shows a volume ring and media controls. Tapping or holding the +/− buttons adjusts Mac volume in real time; the ring gives immediate visual feedback before the server ack comes back. The media row shows four controls — **previous** (rewind 10 s), **play/pause**, **stop**, and **next** (forward 10 s) — hitting whatever app is playing: Spotify, VLC, browser tabs, anything. A **Phone Buttons → Mac** toggle mirrors the iPhone's physical volume buttons to the Mac.
 
 ### Trackpad & Deck
 
@@ -58,7 +58,7 @@ The visual layer was built as deliberate practice in SwiftUI design and UI craft
 | **Ember** | Deep `#1A1208` | Amber `#D4860A` | Warm, energetic |
 | **Sand** | Cream `#F5EFE6` | Terracotta `#B85C38` | Light, calm |
 
-Colors are driven by a single `AppTheme` environment value — the entire component tree re-renders on a theme change with no scattered conditionals.
+Colors are driven by a single `AppTheme` environment value. Tokens flow through `@Environment(AppTheme.self)` so theme changes propagate to the whole tree from one place.
 
 ---
 
@@ -96,7 +96,7 @@ Colors are driven by a single `AppTheme` environment value — the entire compon
   <img src="docs/screenshots/settings-themes.png" width="170" alt="Theme picker">
 </p>
 
-The design exercise was understanding how far a single component tree can flex — Cute Mode shares all the same SwiftUI views; only design tokens, asset keys, and copy strings change.
+The design exercise was understanding how far a SwiftUI component tree can flex. Cute Mode shares core views and state with standard mode; each view conditionally renders alternate components, assets, or copy strings based on the active theme — so there is no fully separate tree, but there are meaningful conditional branches throughout.
 
 ## How it's built
 
@@ -139,7 +139,8 @@ iOS                                        Mac
  │  .pinSubmit(pin, deviceID) ───────────► │  validates PIN (single-use)
  │  .macInfo(wifiMAC, macID) ◄───────────  │
  │  .pinAccepted(deviceSecret) ◄─────────  │  fresh 256-bit shared secret
- │  .paired(sessionToken: T) ◄───────────  │  device added to trust store
+ │  .paired(token, serverProof) ◄────────  │  server proves knowledge of secret
+ │  iOS verifies serverProof              │  (see mutual auth below)
  │  (all commands carry token T) ─────────►│  CommandDispatcher validates T
 ```
 
@@ -150,10 +151,14 @@ iOS                                        Mac
  │  MPC invite ──────────────────────────► │  MPC layer auto-accepts
  │  .pinChallenge(nonce, macID) ◄────────  │  fresh 32-byte nonce
  │  .pinSubmit("", HMAC(secret, nonce)) ──►│  verifies HMAC-SHA256 against the
- │  .macInfo / .pinAccepted / .paired ◄──  │  stored secret; rotates it, pairs
+ │  .macInfo / .pinAccepted              ◄──│  stored secret; rotates it
+ │  .paired(token, serverProof) ◄────────  │  proof binds nonce + identities
+ │  iOS verifies serverProof + stores     │
 ```
 
-The session token is per-session and in-memory — discarded on disconnect or app restart. Device trust persists: every successful pairing issues a fresh 256-bit shared secret, stored in the Keychain on both devices (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`) and used for the silent HMAC-SHA256 challenge-response on the next connect. A PIN is only needed for the first pairing, after "Unpair All Devices", after a PIN lockout, or when secrets drift out of sync (the Mac replies `.pinResyncRequired` and iOS falls back to PIN entry). A wrong PIN returns `.pinRejected(attemptsRemaining)`; three failures lock pairing (`.pinLocked`) until it is reset from the Mac menu bar. Peers that fail to authenticate within ~65 s are kicked. `pairingInFlight` is guarded with `NSLock` so simultaneous invitations from two peers can't race.
+**Mutual authentication (v11+):** after verifying the PIN or HMAC, the Mac sends a server proof in the `paired` envelope: `HMAC-SHA256(rotatedSecret, "server-proof" ‖ SHA-256(nonce ‖ deviceID ‖ macID ‖ protocolVersion))`. The transcript hash binds both device identities and the challenge nonce so a proof from a previous session cannot be replayed. iOS verifies the proof via `ClientPairingCoordinator` before persisting the rotated secret in the Keychain; a bad proof resets the handshake.
+
+**Session token:** per-session UUID token, in-memory only, discarded on disconnect or app restart. The Mac compares it with fixed-length `SHA256` digest equality rather than direct string comparison to avoid timing side-channels. Device trust persists: every successful pairing issues a fresh 256-bit shared secret, stored in the Keychain on both devices (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`) and used for the silent HMAC-SHA256 challenge-response on the next connect. A PIN is only needed for the first pairing, after "Unpair All Devices", after a PIN lockout, or when secrets drift out of sync (the Mac replies `.pinResyncRequired` and iOS falls back to PIN entry). A wrong PIN returns `.pinRejected(attemptsRemaining)`; three failures lock pairing (`.pinLocked`) until it is reset from the Mac menu bar. Peers that fail to authenticate within ~65 s are kicked. `pairingInFlight` is guarded with `NSLock` so simultaneous invitations from two peers can't race.
 
 ## Layout
 
@@ -197,13 +202,13 @@ For a full manual-test walkthrough (pairing, volume, trackpad, widgets, deck, si
 
 ### iPhone and Mac can't find each other
 
-AWDL (the peer-discovery layer under MultipeerConnectivity) requires both Wi-Fi **and** Bluetooth to be enabled on both devices — it doesn't need a shared router, but it does need both radios.
+MultipeerConnectivity chooses among available nearby transports. AWDL (the peer-to-peer Wi-Fi / AirDrop layer) is the typical path and gives the best range, but MPC can also fall back to infrastructure Wi-Fi or Bluetooth. For the most reliable connection, enable both Wi-Fi and Bluetooth on both devices.
 
 | Symptom | Fix |
 |---------|-----|
 | Mac never appears in the iPhone scan | Enable Bluetooth on Mac; check Wi-Fi is on (not Ethernet-only mode) |
 | "Nearby devices" permission denied on Mac | System Settings → Privacy & Security → Local Network → enable VolumeRemote |
-| Connection drops immediately | Both devices must stay on the same AWDL channel — toggling Airplane Mode off and back on can reset a stuck radio state |
+| Connection drops immediately | Toggling Airplane Mode off and back on can reset a stuck radio state |
 | App appears in menu bar but won't pair | Check the menu bar: if it shows "PIN Locked — Tap to Reset" (3 wrong attempts), reset it there. The PIN expires after 60 s — "Generate Pairing PIN" issues a fresh one. "Unpair All Devices" clears the trust store for a clean re-pair |
 
 ### Local Network permission (macOS)
@@ -220,7 +225,13 @@ If the toggle is missing, the app hasn't requested the permission yet — run it
 
 **App Store:** The media control feature uses `MRMediaRemoteSendCommand` from Apple's private MediaRemote framework, loaded at runtime via `dlopen`. This is what allows play/pause to work against any app rather than just the registered now-playing target. Apple rejects apps that use private frameworks, so this build is developer-signed/sideloaded (not App Store distributable). TestFlight distribution may also be blocked at review for the same reason. The volume and transport layers have no such restriction.
 
-**Bundle IDs:** You'll need to set your own bundle identifiers and signing team in Xcode project settings before building.
+**Bundle IDs:** You'll need to set your own bundle identifiers and signing team before building. All of the following must be changed together and kept consistent:
+- `com.volumeremote.VolumeRemoteiOS` — iOS app bundle ID (Xcode build settings)
+- `com.volumeremote.VolumeRemoteMac` — Mac app bundle ID (Xcode build settings)
+- `com.volumeremote.VolumeRemoteiOS.VolumeRemoteWidgets` — Widget extension bundle ID (Xcode build settings)
+- `group.com.volumeremote.shared` — App Group ID used in `VolumeRemoteiOS/VolumeRemoteiOS.entitlements`, `VolumeRemoteWidgets/VolumeRemoteWidgets.entitlements`, and `SharedState.appGroupID` in `VolumeRemoteShared/Sources/VolumeRemoteShared/SharedState.swift`
+
+If any of these get out of sync, the widget will not be able to read state written by the app.
 
 **Notarization:** This project is sideload/developer-signed, not notarized. If you want to distribute outside Xcode/TestFlight:
 

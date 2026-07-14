@@ -181,6 +181,9 @@ struct TrackpadSurface: View {
 
             TrackpadInputView(vm: vm)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel("Trackpad")
+                .accessibilityHint("Drag to move the Mac cursor; two fingers to scroll; long press for right click")
+                .accessibilityAddTraits(.allowsDirectInteraction)
         }
         .contentShape(Rectangle())
     }

@@ -7,15 +7,23 @@ struct SpecialKeysBar: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 SpecialKey(label: "Esc",  symbol: nil)  { vm.pressEscape() }
+                    .accessibilityLabel("Escape")
                 SpecialKey(label: "Tab",  symbol: nil)  { vm.pressTab() }
+                    .accessibilityLabel("Tab")
                 SpecialKey(label: nil,    symbol: "delete.left.fill") { vm.backspace() }
+                    .accessibilityLabel("Delete")
                 SpecialKey(label: nil,    symbol: "return")           { vm.pressReturn() }
+                    .accessibilityLabel("Return")
             }
             HStack(spacing: 8) {
                 SpecialKey(label: nil, symbol: "arrow.left")  { vm.pressArrow(code: 123) }
+                    .accessibilityLabel("Left arrow")
                 SpecialKey(label: nil, symbol: "arrow.up")    { vm.pressArrow(code: 126) }
+                    .accessibilityLabel("Up arrow")
                 SpecialKey(label: nil, symbol: "arrow.down")  { vm.pressArrow(code: 125) }
+                    .accessibilityLabel("Down arrow")
                 SpecialKey(label: nil, symbol: "arrow.right") { vm.pressArrow(code: 124) }
+                    .accessibilityLabel("Right arrow")
             }
         }
     }

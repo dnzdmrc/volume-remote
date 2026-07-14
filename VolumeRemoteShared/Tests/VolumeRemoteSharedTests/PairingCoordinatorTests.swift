@@ -32,6 +32,7 @@ private final class MockStore: TrustedDeviceStoring {
         coordinator.makeNonce = { Data(repeating: 0xAB, count: 32) }
         coordinator.makeSessionToken = { "token-1" }
         coordinator.makeSharedSecret = { Data(repeating: 0xCD, count: 32) }
+        coordinator.makeServerProof = { _, _ in Data(repeating: 0xEF, count: 32) }
         return coordinator
     }
 
@@ -46,7 +47,7 @@ private final class MockStore: TrustedDeviceStoring {
 
     private func establishedEffect(in effects: [PairingEffect]) -> (deviceID: UUID, token: String, secret: Data)? {
         for effect in effects {
-            if case .established(let deviceID, _, let token, let secret) = effect {
+            if case .established(let deviceID, _, let token, let secret, _) = effect {
                 return (deviceID, token, secret)
             }
         }

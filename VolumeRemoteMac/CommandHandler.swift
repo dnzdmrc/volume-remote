@@ -10,6 +10,15 @@ private let kHIDTap = CGEventTapLocation(rawValue: 0)!
 
 private let appLaunchTime = Date()
 
+// Tracks the last proc_pid_rusage sample for CPU-delta calculation.
+// Updated on each call to getDiagnosticsReport so successive calls yield a
+// meaningful % rather than a lifetime average. First call returns 0.0.
+private struct CPUSample {
+    let cpuNs: UInt64   // cumulative user + system time in nanoseconds
+    let wallNs: UInt64  // monotonic wall time in nanoseconds (mach_absolute_time-based)
+}
+private var lastCPUSample: CPUSample?
+
 // MARK: - MRMediaRemote private framework bridge
 //
 // MediaRemote.framework is a private Apple framework that exposes system-wide
@@ -139,7 +148,28 @@ struct CommandHandler {
         return VolumeState(volume: Int(volumeScalar * 100), muted: muted, isPlaying: playing)
     }
 
-    func setVolume(_ value: Int) async throws -> VolumeState {
+    // Returns current CoreAudio volume+mute with the provided isPlaying cache value.
+    // Never queries MediaRemote — suitable for hot-path set/adjust responses where
+    // the ~40ms MediaRemote round-trip is unacceptable. Falls back to osascript on
+    // CoreAudio error (that path does a fresh isPlaying query, which is fine because
+    // it is an error branch and latency is not a concern there).
+    func volumeStateFromCache(isPlaying: Bool) async throws -> VolumeState {
+        let deviceID = try defaultOutputDeviceID()
+        var volumeScalar: Float32 = 0
+        var volumeAddress = AudioObjectPropertyAddress.output(kAudioDevicePropertyVolumeScalar)
+        var size = UInt32(MemoryLayout<Float32>.size)
+        let volStatus = AudioObjectGetPropertyData(deviceID, &volumeAddress, 0, nil, &size, &volumeScalar)
+        if volStatus != noErr { return try await volumeStateOsascript() }
+
+        var muteValue: UInt32 = 0
+        var muteAddress = AudioObjectPropertyAddress.output(kAudioDevicePropertyMute)
+        var muteSize = UInt32(MemoryLayout<UInt32>.size)
+        let muteStatus = AudioObjectGetPropertyData(deviceID, &muteAddress, 0, nil, &muteSize, &muteValue)
+        let muted = muteStatus == noErr ? muteValue != 0 : false
+        return VolumeState(volume: Int(volumeScalar * 100), muted: muted, isPlaying: isPlaying)
+    }
+
+    func setVolume(_ value: Int, cachedIsPlaying: Bool) async throws -> VolumeState {
         let clamped = max(0, min(100, value))
         let scalar = Float32(clamped) / 100.0
         let deviceID = try defaultOutputDeviceID()
@@ -150,15 +180,15 @@ struct CommandHandler {
         if status != noErr {
             return try await setVolumeOsascript(clamped)
         }
-        return try await getVolumeState()
+        return try await volumeStateFromCache(isPlaying: cachedIsPlaying)
     }
 
-    func adjustVolume(delta: Int) async throws -> VolumeState {
+    func adjustVolume(delta: Int, cachedIsPlaying: Bool) async throws -> VolumeState {
         // Clamp before the addition — setVolume clamps the sum, but the delta
         // arrives off the wire and an unbounded value traps on Int overflow.
         let step = max(-100, min(100, delta))
-        let current = try await getVolumeState()
-        return try await setVolume(current.volume + step)
+        let current = try await volumeStateFromCache(isPlaying: cachedIsPlaying)
+        return try await setVolume(current.volume + step, cachedIsPlaying: cachedIsPlaying)
     }
 
     func toggleMute() async throws -> VolumeState {
@@ -199,7 +229,7 @@ struct CommandHandler {
             macModel: macModelIdentifier(),
             macSystemVersion: pi.operatingSystemVersionString,
             macAppMemoryMB: macResidentSetSizeMB(),
-            macAppCPUPercent: 0.0,
+            macAppCPUPercent: sampleCPUPercent(),
             macPhysicalMemoryMB: pi.physicalMemory / 1024 / 1024,
             macThermalState: mapThermalState(pi.thermalState),
             macProcessorCount: pi.activeProcessorCount,
@@ -208,6 +238,31 @@ struct CommandHandler {
             macConnectedPeerCount: connectedPeerCount,
             macCollectedAt: Date()
         )
+    }
+
+    // Sample per-process CPU% using proc_pid_rusage (cumulative user+sys nanoseconds).
+    // Returns the delta fraction since the previous call × 100 as a percentage.
+    // The first call returns 0.0 — it only establishes the baseline.
+    private func sampleCPUPercent() -> Double {
+        var info = rusage_info_v2()
+        let status: Int32 = withUnsafeMutablePointer(to: &info) { ptr in
+            // rusage_info_t is void * in C → UnsafeMutableRawPointer? in Swift.
+            // proc_pid_rusage expects a pointer to that (void **), so we bind
+            // an optional raw pointer and pass its address.
+            var raw: rusage_info_t? = UnsafeMutableRawPointer(ptr)
+            return proc_pid_rusage(getpid(), RUSAGE_INFO_V2, &raw)
+        }
+        guard status == 0 else { return 0.0 }
+
+        let cpuNs = info.ri_user_time + info.ri_system_time
+        let wallNs = DispatchTime.now().uptimeNanoseconds
+
+        defer { lastCPUSample = CPUSample(cpuNs: cpuNs, wallNs: wallNs) }
+        guard let prev = lastCPUSample, wallNs > prev.wallNs else { return 0.0 }
+
+        let deltaCPU  = cpuNs >= prev.cpuNs ? cpuNs - prev.cpuNs : 0
+        let deltaWall = wallNs - prev.wallNs
+        return min(100.0, Double(deltaCPU) / Double(deltaWall) * 100.0)
     }
 
     func keyCode(_ code: Int, modifiers: Int) throws {
@@ -240,16 +295,21 @@ struct CommandHandler {
         }
     }
 
-    func appActivate(bundleID: String) {
-        NSWorkspace.shared.runningApplications
-            .first { $0.bundleIdentifier == bundleID }?
-            .activate()
+    @discardableResult
+    func appActivate(bundleID: String) -> Bool {
+        guard let app = NSWorkspace.shared.runningApplications
+            .first(where: { $0.bundleIdentifier == bundleID }) else { return false }
+        app.activate()
+        return true
     }
 
-    func appQuit(bundleID: String) {
-        NSWorkspace.shared.runningApplications
+    @discardableResult
+    func appQuit(bundleID: String) -> Bool {
+        let matches = NSWorkspace.shared.runningApplications
             .filter { $0.bundleIdentifier == bundleID }
-            .forEach { $0.terminate() }
+        guard !matches.isEmpty else { return false }
+        matches.forEach { $0.terminate() }
+        return true
     }
 
     // MARK: - Cursor / trackpad
@@ -393,18 +453,26 @@ struct CommandHandler {
     }
 
     func getWiFiMACAddress() -> String? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/sbin/ifconfig")
-        p.arguments = [wifiInterfaceName()]
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = Pipe()
-        guard (try? p.run()) != nil else { return nil }
-        p.waitUntilExit()
-        let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        for line in text.components(separatedBy: "\n") {
-            let parts = line.trimmingCharacters(in: .whitespaces).components(separatedBy: " ")
-            if parts.first == "ether", parts.count >= 2 { return parts[1] }
+        let ifName = wifiInterfaceName()
+        var ifap: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifap) == 0, let first = ifap else { return nil }
+        defer { freeifaddrs(ifap) }
+        var cursor: UnsafeMutablePointer<ifaddrs>? = first
+        while let ifa = cursor {
+            defer { cursor = ifa.pointee.ifa_next }
+            guard let namePtr = ifa.pointee.ifa_name,
+                  String(cString: namePtr) == ifName,
+                  let addr = ifa.pointee.ifa_addr,
+                  addr.pointee.sa_family == UInt8(AF_LINK) else { continue }
+            let mac = addr.withMemoryRebound(to: sockaddr_dl.self, capacity: 1) { dlPtr -> String in
+                let dl = dlPtr.pointee
+                let nlen = Int(dl.sdl_nlen)
+                guard dl.sdl_alen == 6 else { return "" }
+                return withUnsafeBytes(of: dl.sdl_data) { raw in
+                    (nlen ..< nlen + 6).map { String(format: "%02x", raw[$0]) }.joined(separator: ":")
+                }
+            }
+            if !mac.isEmpty { return mac }
         }
         return nil
     }

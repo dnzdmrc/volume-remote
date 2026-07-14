@@ -78,6 +78,7 @@ struct TrackpadView: View {
                         .frame(height: ds.buttonHeight + 4)
                     }
                     .buttonStyle(StickerButtonStyle(fill: ds.accent, ink: ds.fg, radius: ds.buttonRadius))
+                    .accessibilityLabel("Left click")
 
                     Button(action: { vm.rightClick() }) {
                         Text("right click")
@@ -86,6 +87,7 @@ struct TrackpadView: View {
                             .frame(width: 110, height: ds.buttonHeight + 4)
                     }
                     .buttonStyle(StickerButtonStyle(fill: ds.surface, ink: ds.fg, radius: ds.buttonRadius))
+                    .accessibilityLabel("Right click")
                 } else {
                     Button(action: { vm.leftClick() }) {
                         HStack(spacing: 8) {
@@ -100,6 +102,7 @@ struct TrackpadView: View {
                         .background(ds.accent)
                         .cornerRadius(ds.buttonRadius)
                     }
+                    .accessibilityLabel("Left click")
                     Button(action: { vm.rightClick() }) {
                         Text("Right Click")
                             .font(.system(size: 14, weight: .medium, design: ds.fontDesign))
@@ -112,6 +115,7 @@ struct TrackpadView: View {
                                     .stroke(ds.hairline, lineWidth: 0.5)
                             )
                     }
+                    .accessibilityLabel("Right click")
                 }
             }
             .padding(.horizontal, 20)
@@ -231,6 +235,7 @@ struct TrackpadView: View {
                         .font(.system(size: 16, design: ds.fontDesign))
                         .foregroundColor(ds.fg3)
                 }
+                .accessibilityLabel("Clear typed text")
             }
         }
         .padding(.horizontal, 12)
