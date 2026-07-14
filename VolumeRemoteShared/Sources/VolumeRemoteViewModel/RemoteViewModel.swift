@@ -46,12 +46,11 @@ public final class RemoteViewModel: ObservableObject {
         isPlaying = state.isPlaying
     }
 
-    // For callers that only need to sync volume/muted and want to skip
-    // the publish if nothing changed (e.g. keepalive and probe loops).
+    // For callers that only need to sync state and want to skip the publish
+    // if nothing changed (e.g. keepalive and probe loops).
     public func applyIfChanged(_ state: VolumeState) {
-        guard volume != state.volume || muted != state.muted else { return }
-        volume = state.volume
-        muted  = state.muted
+        guard volume != state.volume || muted != state.muted || isPlaying != state.isPlaying else { return }
+        applyState(state)
     }
 
     public func volumeUp() {
@@ -95,8 +94,10 @@ public final class RemoteViewModel: ObservableObject {
 
             while !Task.isCancelled {
                 let next = up ? min(100, volume + 2) : max(0, volume - 2)
-                volume = next
-                await cmdQueue.enqueue(next, via: remote)
+                if next != volume {
+                    volume = next
+                    await cmdQueue.enqueue(next, via: remote)
+                }
                 try? await Task.sleep(nanoseconds: 55_000_000)
             }
         }

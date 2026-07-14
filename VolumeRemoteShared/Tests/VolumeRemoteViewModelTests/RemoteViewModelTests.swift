@@ -17,7 +17,12 @@ final class MockRemote: RemoteControlling {
 
     func volumeGet() async throws -> VolumeState { volumeGetResult }
 
+    var volumeSetCallCount = 0
+    var volumeSetBehavior: ((Int) async throws -> VolumeState)?
+
     func volumeSet(_ value: Int) async throws -> VolumeState {
+        volumeSetCallCount += 1
+        if let b = volumeSetBehavior { return try await b(value) }
         volumeSetResult = VolumeState(volume: value, muted: volumeSetResult.muted)
         return volumeSetResult
     }
@@ -287,5 +292,112 @@ private struct MockTransportError: Error, LocalizedError {
         vm.endHoldVolume()
         try await Task.sleep(nanoseconds: 200_000_000) // past the 55 ms ramp interval
         #expect(vm.volume == snapshot)
+    }
+
+    // Regression for the hold-at-bound spam: once the loop hits 100 it must not
+    // keep calling volumeSet on every 55 ms tick.
+    @Test @MainActor func holdAtUpperBoundDoesNotSpamVolumeSet() async throws {
+        let mock = MockRemote()
+        mock.volumeGetResult = VolumeState(volume: 100, muted: false)
+        let vm = RemoteViewModel(remote: mock)
+        vm.volume = 100
+        vm.beginHoldVolume(up: true)
+        // Wait past 320 ms ramp + two 55 ms while-loop ticks
+        try await Task.sleep(nanoseconds: 430_000_000)
+        // Only the single initial enqueue should have fired
+        #expect(mock.volumeSetCallCount == 1)
+        vm.endHoldVolume()
+    }
+}
+
+// MARK: - applyIfChanged includes isPlaying (regression for stale-isPlaying bug)
+
+@Suite struct ApplyIfChangedTests {
+    @Test @MainActor func updatesIsPlayingWhenOnlyIsPlayingChanged() {
+        let vm = RemoteViewModel(remote: MockRemote())
+        vm.volume = 50
+        vm.muted = false
+        vm.isPlaying = false
+        vm.applyIfChanged(VolumeState(volume: 50, muted: false, isPlaying: true))
+        #expect(vm.isPlaying == true)
+    }
+
+    @Test @MainActor func skipsUpdateWhenStateUnchanged() {
+        let vm = RemoteViewModel(remote: MockRemote())
+        vm.volume = 30
+        vm.muted = true
+        vm.isPlaying = true
+        vm.applyIfChanged(VolumeState(volume: 30, muted: true, isPlaying: true))
+        #expect(vm.volume == 30)
+        #expect(vm.muted == true)
+        #expect(vm.isPlaying == true)
+    }
+}
+
+// MARK: - VolumeCommandQueue drop-on-error policy
+
+// One-shot async gate for deterministic sequencing — no wall-clock sleeps,
+// so the test cannot flake on a loaded CI runner.
+private actor TestGate {
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var opened = false
+
+    func open() {
+        opened = true
+        waiters.forEach { $0.resume() }
+        waiters.removeAll()
+    }
+
+    func wait() async {
+        guard !opened else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+}
+
+@Suite struct VolumeCommandQueueTests {
+    // A value enqueued while the queue is mid-flush on a failing call must be
+    // dropped; per the documented drop-on-error policy, callers re-enqueue and
+    // the queue recovers cleanly.
+    @Test @MainActor func dropOnErrorPolicyDiscardsEnqueuedDuringFlush() async throws {
+        let mock = MockRemote()
+        var sentValues: [Int] = []
+        var callIndex = 0
+
+        let firstCallRunning = TestGate()
+        let failNow = TestGate()
+
+        mock.volumeSetBehavior = { value in
+            callIndex += 1
+            if callIndex == 1 {
+                // Deterministic failure window: signal the test we are
+                // mid-flush, then hold until it releases us to throw.
+                await firstCallRunning.open()
+                await failNow.wait()
+                throw MockTransportError()
+            }
+            sentValues.append(value)
+            return VolumeState(volume: value, muted: false)
+        }
+
+        let queue = VolumeCommandQueue()
+
+        await queue.enqueue(42, via: mock)
+        await firstCallRunning.wait()
+        // Guaranteed mid-flush: 99 lands in `pending` during the failing call
+        // and must be discarded when the error clears it.
+        await queue.enqueue(99, via: mock)
+        await failNow.open()
+
+        // Policy: dropped values must be re-enqueued by callers. Retry until
+        // the queue accepts one — bounded, no fixed timing assumptions.
+        var attempts = 0
+        while !sentValues.contains(77), attempts < 200 {
+            attempts += 1
+            await queue.enqueue(77, via: mock)
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+
+        #expect(!sentValues.contains(99), "value enqueued during a failing flush must be dropped")
+        #expect(sentValues.contains(77), "queue must recover and send values enqueued after the error")
     }
 }

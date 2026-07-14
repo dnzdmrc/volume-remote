@@ -129,7 +129,6 @@ final class RemoteController: NSObject, RemoteControlling {
 
     func submitPIN(_ pin: String) {
         sendPinSubmit(pin: pin, response: Data())
-        startPinResponseTimeout()
     }
 
     /// If the Mac never answers a PIN submit (e.g. its MPC session died while the
@@ -159,7 +158,16 @@ final class RemoteController: NSObject, RemoteControlling {
             ),
             protocolVersion: RemoteEnvelope.currentVersion
         )
-        try? client.send(envelope)
+        do {
+            try client.send(envelope)
+            // The timer only makes sense once the submit actually left the
+            // device; on send failure the retry surface fires immediately
+            // instead, and no second timeout must follow it.
+            startPinResponseTimeout()
+        } catch {
+            cancelPinResponseTimeout()
+            onPinResponseTimeout?(currentPeerDisplayName)
+        }
     }
 
     func handleDisconnect() {
