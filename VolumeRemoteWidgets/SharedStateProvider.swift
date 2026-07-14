@@ -51,6 +51,12 @@ struct VolumeEntry: TimelineEntry {
         self.cuteMode = cuteMode
         self.cutePaletteRaw = cutePaletteRaw
     }
+
+    func withConnectionState(_ state: SharedState.ConnectionState, at date: Date) -> VolumeEntry {
+        VolumeEntry(date: date, volume: volume, muted: muted,
+                    connectionState: state, isPlaying: isPlaying, deviceName: deviceName,
+                    cuteMode: cuteMode, cutePaletteRaw: cutePaletteRaw)
+    }
 }
 
 struct VolumeStateProvider: TimelineProvider {
@@ -69,6 +75,7 @@ struct VolumeStateProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (VolumeEntry) -> Void) {
         let prefs = readCutePrefs()
+        // Single read — consistent snapshot for the snapshot view.
         let entry = SharedState.read()
             .map { VolumeEntry(from: $0, cuteMode: prefs.cuteMode, cutePaletteRaw: prefs.palette) }
             ?? .disconnected
@@ -77,33 +84,47 @@ struct VolumeStateProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<VolumeEntry>) -> Void) {
         let prefs = readCutePrefs()
-        let entry = SharedState.read()
-            .map { state -> VolumeEntry in
-                let stale = Date().timeIntervalSince(state.lastUpdated) > 60
-                var e = VolumeEntry(from: state, cuteMode: prefs.cuteMode, cutePaletteRaw: prefs.palette)
-                if stale && e.connectionState == .connected {
-                    e = VolumeEntry(date: e.date, volume: e.volume, muted: e.muted,
-                                    connectionState: .disconnected, isPlaying: e.isPlaying,
-                                    deviceName: e.deviceName, cuteMode: e.cuteMode,
-                                    cutePaletteRaw: e.cutePaletteRaw)
-                }
-                return e
-            }
-            ?? .disconnected
-        // Refresh every 15 minutes as fallback; main app calls reloadAllTimelines on state changes
-        let nextRefresh = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date()
-        var entries = [entry]
-        if let state = SharedState.read(),
-           entry.connectionState == .connected,
-           Date().timeIntervalSince(state.lastUpdated) > 30 {
-            let staleDate = state.lastUpdated.addingTimeInterval(60)
-            var staleEntry = entry
-            staleEntry = VolumeEntry(date: staleDate, volume: entry.volume, muted: entry.muted,
-                                     connectionState: .disconnected, isPlaying: entry.isPlaying,
-                                     deviceName: entry.deviceName, cuteMode: entry.cuteMode,
-                                     cutePaletteRaw: entry.cutePaletteRaw)
-            entries.append(staleEntry)
+        // Single read — all timeline entries derive from the same snapshot so
+        // there is no risk of inconsistent connection-state / volume between entries.
+        let snapshot = SharedState.read()
+        let (entries, policy) = Self.makeTimeline(snapshot: snapshot, prefs: prefs, now: Date())
+        completion(Timeline(entries: entries, policy: policy))
+    }
+
+    // Extracted as a static pure function so the entry-derivation logic is
+    // independently testable without a WidgetKit timeline context.
+    static func makeTimeline(
+        snapshot: SharedState?,
+        prefs: (cuteMode: Bool, palette: String),
+        now: Date
+    ) -> ([VolumeEntry], TimelineReloadPolicy) {
+        // Fallback refresh interval: 15 min. The main app calls reloadAllTimelines
+        // on every state change so this is only a backstop.
+        let fallbackRefresh = now.addingTimeInterval(900)
+
+        guard let state = snapshot else {
+            return ([.disconnected], .after(fallbackRefresh))
         }
-        completion(Timeline(entries: entries, policy: .after(nextRefresh)))
+
+        let staleDeadline = state.lastUpdated.addingTimeInterval(60)
+        var entry = VolumeEntry(from: state, cuteMode: prefs.cuteMode, cutePaletteRaw: prefs.palette)
+
+        // If already past the stale deadline and still showing connected,
+        // flip to disconnected immediately — no future entry needed.
+        if now >= staleDeadline && entry.connectionState == .connected {
+            return ([entry.withConnectionState(.disconnected, at: entry.date)], .after(fallbackRefresh))
+        }
+
+        var entries = [entry]
+
+        // When connected, always schedule a disconnected entry at staleDeadline
+        // and set the policy deadline to match so WidgetKit delivers it on time
+        // even if the main app never calls reloadAllTimelines.
+        if entry.connectionState == .connected {
+            entries.append(entry.withConnectionState(.disconnected, at: staleDeadline))
+            return (entries, .after(staleDeadline))
+        }
+
+        return (entries, .after(fallbackRefresh))
     }
 }
