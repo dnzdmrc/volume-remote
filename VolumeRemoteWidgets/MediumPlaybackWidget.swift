@@ -15,6 +15,7 @@ struct MediumPlaybackView: View {
                     .fill(connected ? theme.good : theme.fg3)
                     .frame(width: 7, height: 7)
                     .shadow(color: connected ? theme.good.opacity(0.7) : .clear, radius: 4)
+                    .accessibilityHidden(true)
                 Text(connected ? entry.deviceName : "Not connected")
                     .font(theme.isCute
                           ? .system(.footnote, design: .monospaced)
@@ -36,16 +37,21 @@ struct MediumPlaybackView: View {
             HStack(spacing: 6) {
                 mediaButton(intent: MediaPrevIntent(),   image: "backward.fill",  accent: false,
                             height: 40, theme: theme)
+                    .accessibilityLabel("Previous track")
                 mediaButton(intent: MediaToggleIntent(),
                             image: entry.isPlaying ? "pause.fill" : "play.fill",
                             accent: true, height: 40, theme: theme)
+                    .accessibilityLabel(entry.isPlaying ? "Pause" : "Play")
                 mediaButton(intent: MediaStopIntent(),   image: "stop.fill",      accent: false,
                             height: 40, theme: theme)
+                    .accessibilityLabel("Stop")
                 mediaButton(intent: MediaNextIntent(),   image: "forward.fill",   accent: false,
                             height: 40, theme: theme)
+                    .accessibilityLabel("Next track")
                 mediaButton(intent: ToggleMuteIntent(),
                             image: entry.muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
                             accent: false, height: 40, theme: theme)
+                    .accessibilityLabel(entry.muted ? "Unmute" : "Mute")
             }
             .opacity(connected ? 1 : 0.5)
 

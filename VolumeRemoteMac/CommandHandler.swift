@@ -10,6 +10,15 @@ private let kHIDTap = CGEventTapLocation(rawValue: 0)!
 
 private let appLaunchTime = Date()
 
+// Tracks the last proc_pid_rusage sample for CPU-delta calculation.
+// Updated on each call to getDiagnosticsReport so successive calls yield a
+// meaningful % rather than a lifetime average. First call returns 0.0.
+private struct CPUSample {
+    let cpuNs: UInt64   // cumulative user + system time in nanoseconds
+    let wallNs: UInt64  // monotonic wall time in nanoseconds (mach_absolute_time-based)
+}
+private var lastCPUSample: CPUSample?
+
 // MARK: - MRMediaRemote private framework bridge
 //
 // MediaRemote.framework is a private Apple framework that exposes system-wide
@@ -220,7 +229,7 @@ struct CommandHandler {
             macModel: macModelIdentifier(),
             macSystemVersion: pi.operatingSystemVersionString,
             macAppMemoryMB: macResidentSetSizeMB(),
-            macAppCPUPercent: 0.0,
+            macAppCPUPercent: sampleCPUPercent(),
             macPhysicalMemoryMB: pi.physicalMemory / 1024 / 1024,
             macThermalState: mapThermalState(pi.thermalState),
             macProcessorCount: pi.activeProcessorCount,
@@ -229,6 +238,31 @@ struct CommandHandler {
             macConnectedPeerCount: connectedPeerCount,
             macCollectedAt: Date()
         )
+    }
+
+    // Sample per-process CPU% using proc_pid_rusage (cumulative user+sys nanoseconds).
+    // Returns the delta fraction since the previous call × 100 as a percentage.
+    // The first call returns 0.0 — it only establishes the baseline.
+    private func sampleCPUPercent() -> Double {
+        var info = rusage_info_v2()
+        let status: Int32 = withUnsafeMutablePointer(to: &info) { ptr in
+            // rusage_info_t is void * in C → UnsafeMutableRawPointer? in Swift.
+            // proc_pid_rusage expects a pointer to that (void **), so we bind
+            // an optional raw pointer and pass its address.
+            var raw: rusage_info_t? = UnsafeMutableRawPointer(ptr)
+            return proc_pid_rusage(getpid(), RUSAGE_INFO_V2, &raw)
+        }
+        guard status == 0 else { return 0.0 }
+
+        let cpuNs = info.ri_user_time + info.ri_system_time
+        let wallNs = DispatchTime.now().uptimeNanoseconds
+
+        defer { lastCPUSample = CPUSample(cpuNs: cpuNs, wallNs: wallNs) }
+        guard let prev = lastCPUSample, wallNs > prev.wallNs else { return 0.0 }
+
+        let deltaCPU  = cpuNs >= prev.cpuNs ? cpuNs - prev.cpuNs : 0
+        let deltaWall = wallNs - prev.wallNs
+        return min(100.0, Double(deltaCPU) / Double(deltaWall) * 100.0)
     }
 
     func keyCode(_ code: Int, modifiers: Int) throws {

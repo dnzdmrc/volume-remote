@@ -10,7 +10,7 @@ Thanks for your interest. VolumeRemote is a personal portfolio project, so the b
 ## Setup
 
 1. Clone the repo.
-2. Open `VolumeRemote.xcworkspace` in Xcode 15+.
+2. Open `VolumeRemote.xcworkspace` in Xcode 16+.
 3. Set your own bundle identifiers and development team in project settings.
 4. Run the shared package tests: `swift test --package-path VolumeRemoteShared`
 

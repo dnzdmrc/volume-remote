@@ -156,6 +156,29 @@ public final class RemoteViewModel: ObservableObject {
         }
     }
 
+    public func mediaStop() {
+        let previous = isPlaying
+        isPlaying = false
+        Task {
+            do { try await remote.mediaPause() }
+            catch { isPlaying = previous; showError(error) }
+        }
+    }
+
+    public func mediaPrev() {
+        Task {
+            do { try await remote.mediaRewindTen() }
+            catch { showError(error) }
+        }
+    }
+
+    public func mediaNext() {
+        Task {
+            do { try await remote.mediaForwardTen() }
+            catch { showError(error) }
+        }
+    }
+
     public func wakeDisplay() {
         Task {
             do { try await remote.wakeDisplay() }

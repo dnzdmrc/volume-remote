@@ -55,7 +55,6 @@ final class PairingPanel {
 
 struct PairingPanelView: View {
     @ObservedObject var pinManager: PinManager
-    @State private var secondsLeft: Int = 60
 
     var body: some View {
         VStack(spacing: 16) {
