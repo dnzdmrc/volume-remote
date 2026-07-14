@@ -62,7 +62,7 @@ final class RemoteController: NSObject, RemoteControlling {
                 cancelPinResponseTimeout()
                 onPinAccepted?()
 
-            case .notifyAuthenticated(let token, let macID, let wifiMAC, let deviceSecret):
+            case .notifyAuthenticated(_, let macID, let wifiMAC, let deviceSecret):
                 cancelPinResponseTimeout()
                 if PairingManager.shared.isTrusted(macID: macID) {
                     // Re-auth: only update if a fresh secret arrived.

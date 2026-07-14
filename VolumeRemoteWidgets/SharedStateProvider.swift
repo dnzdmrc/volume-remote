@@ -107,7 +107,7 @@ struct VolumeStateProvider: TimelineProvider {
         }
 
         let staleDeadline = state.lastUpdated.addingTimeInterval(60)
-        var entry = VolumeEntry(from: state, cuteMode: prefs.cuteMode, cutePaletteRaw: prefs.palette)
+        let entry = VolumeEntry(from: state, cuteMode: prefs.cuteMode, cutePaletteRaw: prefs.palette)
 
         // If already past the stale deadline and still showing connected,
         // flip to disconnected immediately — no future entry needed.

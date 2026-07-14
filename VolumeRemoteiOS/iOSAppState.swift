@@ -56,6 +56,7 @@ final class iOSAppState: ObservableObject {
                 self.remoteVM.connectionOK = false
                 self.remoteVM.refreshStoredMACAddress()
                 self.controller.handleDisconnect()
+                self.trackpadVM.clearQueue()
                 WidgetStateWriter.write(SharedState(
                     volume: self.remoteVM.volume,
                     muted: self.remoteVM.muted,
@@ -306,6 +307,7 @@ final class iOSAppState: ObservableObject {
             } catch {
                 self.remoteVM.connectionOK = false
                 self.controller.handleDisconnect()
+                self.trackpadVM.clearQueue()
                 WidgetStateWriter.write(SharedState(
                     volume: self.remoteVM.volume,
                     muted: self.remoteVM.muted,
