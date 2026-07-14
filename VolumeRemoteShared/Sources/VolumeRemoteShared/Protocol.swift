@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 public struct BrandColor: Sendable {
     public let r: Double
@@ -83,6 +84,17 @@ public struct RemoteEnvelope: Codable, Sendable {
         payload = try c.decode(Payload.self, forKey: .payload)
         sessionToken = try c.decodeIfPresent(String.self, forKey: .sessionToken)
         protocolVersion = try c.decodeIfPresent(Int.self, forKey: .protocolVersion) ?? 1
+    }
+
+    /// Returns `(claimed, required)` when the envelope's `protocolVersion` is
+    /// lower than the minimum version required by the contained command.
+    /// Returns `nil` for non-command payloads and for compliant envelopes.
+    /// Receivers MUST reject any envelope where this returns non-nil.
+    public func commandVersionViolation() -> (claimed: Int, required: Int)? {
+        guard case .command(let cmd) = payload else { return nil }
+        let required = cmd.requiredProtocolVersion
+        guard protocolVersion < required else { return nil }
+        return (claimed: protocolVersion, required: required)
     }
 
     public enum Payload: Codable, Sendable {
