@@ -393,18 +393,26 @@ struct CommandHandler {
     }
 
     func getWiFiMACAddress() -> String? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/sbin/ifconfig")
-        p.arguments = [wifiInterfaceName()]
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = Pipe()
-        guard (try? p.run()) != nil else { return nil }
-        p.waitUntilExit()
-        let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        for line in text.components(separatedBy: "\n") {
-            let parts = line.trimmingCharacters(in: .whitespaces).components(separatedBy: " ")
-            if parts.first == "ether", parts.count >= 2 { return parts[1] }
+        let ifName = wifiInterfaceName()
+        var ifap: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifap) == 0, let first = ifap else { return nil }
+        defer { freeifaddrs(ifap) }
+        var cursor: UnsafeMutablePointer<ifaddrs>? = first
+        while let ifa = cursor {
+            defer { cursor = ifa.pointee.ifa_next }
+            guard let namePtr = ifa.pointee.ifa_name,
+                  String(cString: namePtr) == ifName,
+                  let addr = ifa.pointee.ifa_addr,
+                  addr.pointee.sa_family == UInt8(AF_LINK) else { continue }
+            let mac = addr.withMemoryRebound(to: sockaddr_dl.self, capacity: 1) { dlPtr -> String in
+                let dl = dlPtr.pointee
+                let nlen = Int(dl.sdl_nlen)
+                guard dl.sdl_alen == 6 else { return "" }
+                return withUnsafeBytes(of: dl.sdl_data) { raw in
+                    (nlen ..< nlen + 6).map { String(format: "%02x", raw[$0]) }.joined(separator: ":")
+                }
+            }
+            if !mac.isEmpty { return mac }
         }
         return nil
     }
