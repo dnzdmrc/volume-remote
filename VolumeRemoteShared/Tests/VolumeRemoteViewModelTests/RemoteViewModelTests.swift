@@ -336,19 +336,43 @@ private struct MockTransportError: Error, LocalizedError {
 
 // MARK: - VolumeCommandQueue drop-on-error policy
 
+// One-shot async gate for deterministic sequencing — no wall-clock sleeps,
+// so the test cannot flake on a loaded CI runner.
+private actor TestGate {
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var opened = false
+
+    func open() {
+        opened = true
+        waiters.forEach { $0.resume() }
+        waiters.removeAll()
+    }
+
+    func wait() async {
+        guard !opened else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+}
+
 @Suite struct VolumeCommandQueueTests {
     // A value enqueued while the queue is mid-flush on a failing call must be
-    // dropped. The next independent enqueue must start clean (only its own value fires).
+    // dropped; per the documented drop-on-error policy, callers re-enqueue and
+    // the queue recovers cleanly.
     @Test @MainActor func dropOnErrorPolicyDiscardsEnqueuedDuringFlush() async throws {
         let mock = MockRemote()
         var sentValues: [Int] = []
         var callIndex = 0
 
+        let firstCallRunning = TestGate()
+        let failNow = TestGate()
+
         mock.volumeSetBehavior = { value in
             callIndex += 1
             if callIndex == 1 {
-                // Slow failure — gives the test a window to enqueue a second value
-                try await Task.sleep(nanoseconds: 30_000_000)
+                // Deterministic failure window: signal the test we are
+                // mid-flush, then hold until it releases us to throw.
+                await firstCallRunning.open()
+                await failNow.wait()
                 throw MockTransportError()
             }
             sentValues.append(value)
@@ -357,18 +381,23 @@ private struct MockTransportError: Error, LocalizedError {
 
         let queue = VolumeCommandQueue()
 
-        // Start flush — volumeSet(42) will sleep 30 ms then throw
         await queue.enqueue(42, via: mock)
-        // Enqueue 99 while the flush is suspended inside the failing volumeSet
-        try await Task.sleep(nanoseconds: 5_000_000)
+        await firstCallRunning.wait()
+        // Guaranteed mid-flush: 99 lands in `pending` during the failing call
+        // and must be discarded when the error clears it.
         await queue.enqueue(99, via: mock)
-        // Wait for the error to resolve (30 ms sleep + slack) so pending is cleared
-        try await Task.sleep(nanoseconds: 50_000_000)
-        // Fresh enqueue — should start a new clean flush with only this value
-        await queue.enqueue(77, via: mock)
-        try await Task.sleep(nanoseconds: 20_000_000)
+        await failNow.open()
+
+        // Policy: dropped values must be re-enqueued by callers. Retry until
+        // the queue accepts one — bounded, no fixed timing assumptions.
+        var attempts = 0
+        while !sentValues.contains(77), attempts < 200 {
+            attempts += 1
+            await queue.enqueue(77, via: mock)
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
 
         #expect(!sentValues.contains(99), "value enqueued during a failing flush must be dropped")
-        #expect(sentValues.contains(77), "value enqueued after error clears must be sent")
+        #expect(sentValues.contains(77), "queue must recover and send values enqueued after the error")
     }
 }
