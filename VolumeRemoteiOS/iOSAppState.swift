@@ -117,12 +117,12 @@ final class iOSAppState: ObservableObject {
         startKeepaliveLoop()
         remoteVM.onReconnect = { [weak self] in self?.probeOrReconnect() }
         remoteVM.resolveStoredMACAddress = { [weak ctrl] in
+            // Resolve only by matched identity — no arbitrary fallback. An
+            // unmatched display name must return nil so the caller surfaces an
+            // error/hint rather than silently waking the wrong Mac.
             let name = ctrl?.currentPeerDisplayName ?? ""
-            if let entry = PairingManager.shared.trustedMac(forDisplayName: name) {
-                return PairingManager.shared.macAddress(for: entry.macID)
-                    ?? PairingManager.shared.anyStoredMACAddress()
-            }
-            return PairingManager.shared.anyStoredMACAddress()
+            guard let entry = PairingManager.shared.trustedMac(forDisplayName: name) else { return nil }
+            return PairingManager.shared.macAddress(for: entry.macID)
         }
         remoteVM.refreshStoredMACAddress()
 
