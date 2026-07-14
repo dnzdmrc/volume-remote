@@ -99,10 +99,12 @@ private func roundTrip<T: Codable>(_ value: T) throws -> T {
     }
 
     @Test func pairedPayload() throws {
-        guard case let .paired(tok) = try roundTrip(RemoteEnvelope.Payload.paired(sessionToken: "test-token")) else {
+        let proof = Data(repeating: 0xAB, count: 32)
+        guard case let .paired(tok, retProof) = try roundTrip(RemoteEnvelope.Payload.paired(sessionToken: "test-token", serverProof: proof)) else {
             Issue.record("wrong case"); return
         }
         #expect(tok == "test-token")
+        #expect(retProof == proof)
     }
 }
 

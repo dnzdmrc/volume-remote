@@ -59,7 +59,10 @@ public struct RemoteEnvelope: Codable, Sendable {
     /// | 8–10 | Reserved during PIN pairing development — the commit that added macInfo and the
     ///          pinChallenge/pinSubmit/pinAccepted/pinRejected/pinLocked/pinResyncRequired payloads
     ///          bumped 6→10 in one step; no command gates above 7 |
-    public static let currentVersion = 10
+    /// | 11   | Mutual authentication: paired() now carries serverProof — HMAC-SHA256 over the
+    ///          pairing transcript (nonce ‖ deviceID ‖ macID ‖ protocolVersion). Both sides
+    ///          ship together; no compat shims required. |
+    public static let currentVersion = 11
 
     public let id: UUID
     public let payload: Payload
@@ -114,13 +117,40 @@ public struct RemoteEnvelope: Codable, Sendable {
         return (claimed: protocolVersion, required: required)
     }
 
+    /// Computes the pairing transcript hash used in server-proof generation and
+    /// verification. Binds the challenge nonce, device identity, Mac identity,
+    /// and the negotiated protocol version into a single SHA-256 digest so that a
+    /// replayed proof from a different session or a different peer is rejected.
+    ///
+    ///   transcript = nonce ‖ deviceID.uuid (16 bytes) ‖ macID.uuid (16 bytes)
+    ///              ‖ UInt32(protocolVersion) big-endian (4 bytes)
+    ///   result     = SHA-256(transcript)
+    public static func pairingTranscriptHash(
+        nonce: Data,
+        deviceID: UUID,
+        macID: UUID,
+        protocolVersion: Int
+    ) -> Data {
+        var buf = nonce
+        var devBytes = deviceID.uuid
+        withUnsafeBytes(of: &devBytes) { buf.append(contentsOf: $0) }
+        var macBytes = macID.uuid
+        withUnsafeBytes(of: &macBytes) { buf.append(contentsOf: $0) }
+        var ver = UInt32(protocolVersion).bigEndian
+        withUnsafeBytes(of: &ver) { buf.append(contentsOf: $0) }
+        return Data(SHA256.hash(data: buf))
+    }
+
     public enum Payload: Codable, Sendable {
         case command(RemoteCommand)
         case volumeState(VolumeState)
         case ack(CommandAck)
         case error(RemoteError)
-        /// Mac→iOS: delivers the session token immediately after accepting a pairing request.
-        case paired(sessionToken: String)
+        /// Mac→iOS: delivers the session token + server proof after accepting a pairing request.
+        /// `serverProof` = HMAC-SHA256(rotatedSharedSecret, "server-proof" ‖ transcriptHash)
+        /// where transcriptHash = SHA-256(nonce ‖ deviceID ‖ macID ‖ protocolVersion).
+        /// iOS MUST verify this proof before committing the new secret to the Keychain.
+        case paired(sessionToken: String, serverProof: Data)
         case diagnosticsReport(MacDiagnosticsReport)
         case runningApps([RunningApp])
         /// Mac→iOS: sent immediately after a peer connects; iOS stores the MAC for Wake-on-LAN.
