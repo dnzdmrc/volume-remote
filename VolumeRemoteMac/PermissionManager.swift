@@ -7,11 +7,6 @@ import ApplicationServices
 
 struct PermissionManager {
 
-    /// Synchronous check; call before every CGEvent operation.
-    static func isAccessibilityGranted() -> Bool {
-        return AXIsProcessTrusted()
-    }
-
     /// Prompt the user via the system Accessibility dialog.
     /// Does nothing if permission is already granted.
     static func requestAccessibility() {
@@ -19,10 +14,4 @@ struct PermissionManager {
         _ = AXIsProcessTrustedWithOptions(options)
     }
 
-    /// Open System Settings → Privacy & Security → Accessibility directly.
-    static func openAccessibilitySettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
-        }
-    }
 }
