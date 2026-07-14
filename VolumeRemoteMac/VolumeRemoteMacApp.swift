@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import MultipeerConnectivity
+import os
 import VolumeRemoteShared
 import VolumeRemoteTransport
 
@@ -26,6 +27,7 @@ final class AppState: ObservableObject {
     @Published var isConnected: Bool = false
     @Published var pinManager: PinManager
 
+    private let log = Logger(subsystem: "com.volumeremote", category: "MacApp")
     private let handler = CommandHandler()
     private let server = MacTransportServer()
     private let dispatcher: CommandDispatcher
@@ -190,12 +192,12 @@ final class AppState: ObservableObject {
         // No session or no token presented: silently drop, matching the
         // pre-pairing quiet period. A mismatched token gets an explicit error.
         guard pairing.sessionToken != nil, let presented = envelope.sessionToken else { return }
-        guard pairing.isAuthorized(presentedToken: presented) else {
+        guard pairing.isAuthorized(presentedToken: presented, peer: peer) else {
             let errPayload = RemoteEnvelope.Payload.error(RemoteError(commandId: envelope.id, message: "Unauthorized"))
             do {
                 try server.send(RemoteEnvelope(id: envelope.id, payload: errPayload), to: peer)
             } catch {
-                print("[VolumeRemote] failed to send Unauthorized error: \(error)")
+                log.error("failed to send Unauthorized error: \(error)")
             }
             return
         }
@@ -205,7 +207,7 @@ final class AppState: ObservableObject {
         do {
             try server.send(RemoteEnvelope(id: envelope.id, payload: responsePayload), to: peer)
         } catch {
-            print("[VolumeRemote] response send failed: \(error)")
+            log.error("response send failed: \(error)")
         }
     }
 }

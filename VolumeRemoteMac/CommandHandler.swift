@@ -56,9 +56,31 @@ private enum MRMediaRemoteBridge {
 
     static func isPlaying() async -> Bool {
         guard let fn = getIsPlayingFn else { return false }
+        // Resume exactly once: the private-framework callback may never fire
+        // (e.g. restricted sandbox), so race it against a 1 s timeout.
+        final class Once: @unchecked Sendable {
+            let lock = NSLock()
+            private var cont: CheckedContinuation<Bool, Never>?
+            func store(_ c: CheckedContinuation<Bool, Never>) {
+                lock.lock(); defer { lock.unlock() }
+                cont = c
+            }
+            func resume(_ value: Bool) {
+                lock.lock(); defer { lock.unlock() }
+                guard let c = cont else { return }
+                cont = nil
+                c.resume(returning: value)
+            }
+        }
+        let once = Once()
         return await withCheckedContinuation { continuation in
+            once.store(continuation)
             fn(DispatchQueue.main as AnyObject) { playing in
-                continuation.resume(returning: playing)
+                once.resume(playing)
+            }
+            Task {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                once.resume(false)
             }
         }
     }

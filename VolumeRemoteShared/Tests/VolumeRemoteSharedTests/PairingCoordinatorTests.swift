@@ -272,6 +272,55 @@ private final class MockStore: TrustedDeviceStoring {
         #expect(!coordinator.isAuthorized(presentedToken: "token-1"))
     }
 
+    // MARK: - Peer-aware authorization (issue 1 regression)
+
+    @Test func authorizedPeerWithCorrectTokenIsAccepted() {
+        let coordinator = makeCoordinator()
+        _ = challengeNonce(coordinator, peer: "iphone")
+        let pin = coordinator.pinManager.generate()
+        _ = coordinator.handlePinSubmit(pin: pin, deviceID: Self.deviceID, deviceName: "iPhone", response: Data(), peer: "iphone")
+
+        #expect(coordinator.isAuthorized(presentedToken: "token-1", peer: "iphone"))
+    }
+
+    @Test func correctTokenFromDifferentPeerIsRejected() {
+        let coordinator = makeCoordinator()
+        _ = challengeNonce(coordinator, peer: "iphone")
+        let pin = coordinator.pinManager.generate()
+        _ = coordinator.handlePinSubmit(pin: pin, deviceID: Self.deviceID, deviceName: "iPhone", response: Data(), peer: "iphone")
+
+        // Valid token replayed by a different peer must be refused.
+        #expect(!coordinator.isAuthorized(presentedToken: "token-1", peer: "android"))
+    }
+
+    @Test func wrongTokenFromAuthenticatedPeerIsRejected() {
+        let coordinator = makeCoordinator()
+        _ = challengeNonce(coordinator, peer: "iphone")
+        let pin = coordinator.pinManager.generate()
+        _ = coordinator.handlePinSubmit(pin: pin, deviceID: Self.deviceID, deviceName: "iPhone", response: Data(), peer: "iphone")
+
+        #expect(!coordinator.isAuthorized(presentedToken: "wrong-token", peer: "iphone"))
+    }
+
+    @Test func nilSessionRejectsAnyPeer() {
+        let coordinator = makeCoordinator()
+        // No session established yet.
+        #expect(!coordinator.isAuthorized(presentedToken: "token-1", peer: "iphone"))
+    }
+
+    // MARK: - Nonce entropy (issue 2)
+
+    @Test func generatedNoncesAre32BytesAndDistinct() {
+        let coordinator = PairingCoordinator<String>(pinManager: PinManager(), store: store)
+        // Use the real makeNonce (CryptoKit) — not the deterministic test override.
+        let nonce1 = coordinator.makeNonce()
+        let nonce2 = coordinator.makeNonce()
+
+        #expect(nonce1.count == 32)
+        #expect(nonce2.count == 32)
+        #expect(nonce1 != nonce2)
+    }
+
     // MARK: - Kick policy
 
     @Test func kickSparesAuthenticatedAndActivePeers() {
