@@ -155,8 +155,7 @@ final class RemoteController: NSObject, RemoteControlling {
                 deviceID: PairingManager.shared.myDeviceID,
                 deviceName: UIDevice.current.name,
                 response: response
-            ),
-            protocolVersion: RemoteEnvelope.currentVersion
+            )
         )
         do {
             try client.send(envelope)
@@ -186,7 +185,7 @@ final class RemoteController: NSObject, RemoteControlling {
 
     private func sendAndWait(command: RemoteCommand, reliable: Bool = true, timeoutSec: Double = 8) async throws -> RemoteEnvelope {
         guard let sessionToken else { throw RemoteControllerError.notPaired }
-        let envelope = RemoteEnvelope(payload: .command(command), sessionToken: sessionToken, protocolVersion: command.requiredProtocolVersion)
+        let envelope = RemoteEnvelope(payload: .command(command), sessionToken: sessionToken)
         let id = envelope.id
         return try await withTaskCancellationHandler(operation: {
             try await withCheckedThrowingContinuation { continuation in
@@ -281,7 +280,7 @@ final class RemoteController: NSObject, RemoteControlling {
     func cursorMove(dx: Float, dy: Float) async throws {
         guard let sessionToken else { return }
         let cmd = RemoteCommand.cursorMove(dx: dx, dy: dy)
-        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken, protocolVersion: cmd.requiredProtocolVersion)
+        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken)
         try client.send(envelope, reliable: false)
     }
 
@@ -296,7 +295,7 @@ final class RemoteController: NSObject, RemoteControlling {
     func cursorScroll(dy: Float) async throws {
         guard let sessionToken else { return }
         let cmd = RemoteCommand.cursorScroll(dy: dy)
-        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken, protocolVersion: cmd.requiredProtocolVersion)
+        let envelope = RemoteEnvelope(payload: .command(cmd), sessionToken: sessionToken)
         try client.send(envelope, reliable: false)
     }
 

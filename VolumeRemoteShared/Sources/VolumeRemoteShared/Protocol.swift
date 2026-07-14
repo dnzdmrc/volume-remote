@@ -67,7 +67,24 @@ public struct RemoteEnvelope: Codable, Sendable {
     public let sessionToken: String?
     public let protocolVersion: Int
 
-    public init(id: UUID = UUID(), payload: Payload, sessionToken: String? = nil, protocolVersion: Int = 1) {
+    /// Convenience init: derives protocolVersion from the payload.
+    /// For command payloads uses the command's requiredProtocolVersion;
+    /// for all other payloads (pairing, responses) uses currentVersion.
+    /// This is the correct call site for all production code.
+    public init(id: UUID = UUID(), payload: Payload, sessionToken: String? = nil) {
+        self.id = id
+        self.payload = payload
+        self.sessionToken = sessionToken
+        if case .command(let cmd) = payload {
+            self.protocolVersion = cmd.requiredProtocolVersion
+        } else {
+            self.protocolVersion = RemoteEnvelope.currentVersion
+        }
+    }
+
+    /// Explicit-version init for test fixtures and wire-simulation that need to
+    /// produce envelopes with a specific (possibly understamped) version.
+    public init(id: UUID = UUID(), payload: Payload, sessionToken: String? = nil, protocolVersion: Int) {
         self.id = id
         self.payload = payload
         self.sessionToken = sessionToken

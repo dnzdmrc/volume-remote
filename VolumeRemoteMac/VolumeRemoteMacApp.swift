@@ -59,7 +59,7 @@ final class AppState: ObservableObject {
                 if state == .connected {
                     let challenge = self.pairing.peerConnected(peer, macID: MacIdentity.shared.macID)
                     try? self.server.send(
-                        RemoteEnvelope(payload: challenge, protocolVersion: RemoteEnvelope.currentVersion),
+                        RemoteEnvelope(payload: challenge),
                         to: peer
                     )
                     // Pre-generate PIN and show panel immediately so it's visible
@@ -144,7 +144,7 @@ final class AppState: ObservableObject {
             switch effect {
             case .send(let payload):
                 try? server.send(
-                    RemoteEnvelope(payload: payload, protocolVersion: RemoteEnvelope.currentVersion),
+                    RemoteEnvelope(payload: payload),
                     to: peer
                 )
             case .showPinPanel:
@@ -164,18 +164,15 @@ final class AppState: ObservableObject {
             let mac = handler.getWiFiMACAddress()
             // Send macInfo FIRST so iOS has macID before saving TrustedMac
             try server.send(
-                RemoteEnvelope(
-                    payload: .macInfo(MacInfoPayload(wifiMACAddress: mac, macID: MacIdentity.shared.macID)),
-                    protocolVersion: RemoteEnvelope.currentVersion
-                ),
+                RemoteEnvelope(payload: .macInfo(MacInfoPayload(wifiMACAddress: mac, macID: MacIdentity.shared.macID))),
                 to: peer
             )
             try server.send(
-                RemoteEnvelope(payload: .pinAccepted(deviceSecret: sharedSecret), protocolVersion: RemoteEnvelope.currentVersion),
+                RemoteEnvelope(payload: .pinAccepted(deviceSecret: sharedSecret)),
                 to: peer
             )
             try server.send(
-                RemoteEnvelope(payload: .paired(sessionToken: sessionToken), protocolVersion: RemoteEnvelope.currentVersion),
+                RemoteEnvelope(payload: .paired(sessionToken: sessionToken)),
                 to: peer
             )
             TrustedDeviceStore.shared.updateSecret(sharedSecret, for: deviceID)
