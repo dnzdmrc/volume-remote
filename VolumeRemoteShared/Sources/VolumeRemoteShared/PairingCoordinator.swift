@@ -1,6 +1,5 @@
 import Foundation
 import CryptoKit
-import Security
 
 /// Persistence the pairing flow needs from the host. The Mac app backs this
 /// with the Keychain; tests back it with an in-memory dictionary.
@@ -51,9 +50,7 @@ public final class PairingCoordinator<Peer: Hashable> {
     // Injectable for deterministic tests.
     public var now: () -> Date = { Date() }
     public var makeNonce: () -> Data = {
-        var bytes = [UInt8](repeating: 0, count: 32)
-        _ = SecRandomCopyBytes(kSecRandomDefault, 32, &bytes)
-        return Data(bytes)
+        SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
     }
     public var makeSessionToken: () -> String = { UUID().uuidString }
     public var makeSharedSecret: () -> Data = {
@@ -180,5 +177,13 @@ public final class PairingCoordinator<Peer: Hashable> {
     public func isAuthorized(presentedToken: String) -> Bool {
         guard let token = sessionToken else { return false }
         return SHA256.hash(data: Data(presentedToken.utf8)) == SHA256.hash(data: Data(token.utf8))
+    }
+
+    /// Combined check: the presenting peer must be the authenticated peer AND
+    /// pass the timing-safe token comparison. A captured token replayed by any
+    /// other connected peer is rejected here before reaching command dispatch.
+    public func isAuthorized(presentedToken: String, peer: Peer) -> Bool {
+        guard peer == authenticatedPeer else { return false }
+        return isAuthorized(presentedToken: presentedToken)
     }
 }
