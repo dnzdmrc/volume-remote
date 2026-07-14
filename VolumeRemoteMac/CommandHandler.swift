@@ -139,7 +139,28 @@ struct CommandHandler {
         return VolumeState(volume: Int(volumeScalar * 100), muted: muted, isPlaying: playing)
     }
 
-    func setVolume(_ value: Int) async throws -> VolumeState {
+    // Returns current CoreAudio volume+mute with the provided isPlaying cache value.
+    // Never queries MediaRemote — suitable for hot-path set/adjust responses where
+    // the ~40ms MediaRemote round-trip is unacceptable. Falls back to osascript on
+    // CoreAudio error (that path does a fresh isPlaying query, which is fine because
+    // it is an error branch and latency is not a concern there).
+    func volumeStateFromCache(isPlaying: Bool) async throws -> VolumeState {
+        let deviceID = try defaultOutputDeviceID()
+        var volumeScalar: Float32 = 0
+        var volumeAddress = AudioObjectPropertyAddress.output(kAudioDevicePropertyVolumeScalar)
+        var size = UInt32(MemoryLayout<Float32>.size)
+        let volStatus = AudioObjectGetPropertyData(deviceID, &volumeAddress, 0, nil, &size, &volumeScalar)
+        if volStatus != noErr { return try await volumeStateOsascript() }
+
+        var muteValue: UInt32 = 0
+        var muteAddress = AudioObjectPropertyAddress.output(kAudioDevicePropertyMute)
+        var muteSize = UInt32(MemoryLayout<UInt32>.size)
+        let muteStatus = AudioObjectGetPropertyData(deviceID, &muteAddress, 0, nil, &muteSize, &muteValue)
+        let muted = muteStatus == noErr ? muteValue != 0 : false
+        return VolumeState(volume: Int(volumeScalar * 100), muted: muted, isPlaying: isPlaying)
+    }
+
+    func setVolume(_ value: Int, cachedIsPlaying: Bool) async throws -> VolumeState {
         let clamped = max(0, min(100, value))
         let scalar = Float32(clamped) / 100.0
         let deviceID = try defaultOutputDeviceID()
@@ -150,15 +171,15 @@ struct CommandHandler {
         if status != noErr {
             return try await setVolumeOsascript(clamped)
         }
-        return try await getVolumeState()
+        return try await volumeStateFromCache(isPlaying: cachedIsPlaying)
     }
 
-    func adjustVolume(delta: Int) async throws -> VolumeState {
+    func adjustVolume(delta: Int, cachedIsPlaying: Bool) async throws -> VolumeState {
         // Clamp before the addition — setVolume clamps the sum, but the delta
         // arrives off the wire and an unbounded value traps on Int overflow.
         let step = max(-100, min(100, delta))
-        let current = try await getVolumeState()
-        return try await setVolume(current.volume + step)
+        let current = try await volumeStateFromCache(isPlaying: cachedIsPlaying)
+        return try await setVolume(current.volume + step, cachedIsPlaying: cachedIsPlaying)
     }
 
     func toggleMute() async throws -> VolumeState {

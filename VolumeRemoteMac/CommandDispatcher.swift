@@ -5,6 +5,12 @@ import VolumeRemoteShared
 final class CommandDispatcher {
     private let handler: CommandHandler
 
+    // Cached playback state — querying MediaRemote on every volume mutation adds
+    // ~40ms of private-framework latency to the hot path and can fire twice per
+    // adjustVolume call. Instead: update the cache on volumeGet (connect + keepalive)
+    // and on explicit media commands. Volume set/adjust use the cached value.
+    private var cachedIsPlaying: Bool = false
+
     init(handler: CommandHandler) {
         self.handler = handler
     }
@@ -13,21 +19,29 @@ final class CommandDispatcher {
         do {
             switch cmd {
             case .volumeGet:
-                return .volumeState(try await handler.getVolumeState())
+                // Fresh query (connect / keepalive path) — update cache.
+                let state = try await handler.getVolumeState()
+                cachedIsPlaying = state.isPlaying
+                return .volumeState(state)
             case .volumeSet(let value):
-                return .volumeState(try await handler.setVolume(value))
+                // Hot path: CoreAudio + cached isPlaying, no MediaRemote query.
+                return .volumeState(try await handler.setVolume(value, cachedIsPlaying: cachedIsPlaying))
             case .volumeAdjust(let delta):
-                return .volumeState(try await handler.adjustVolume(delta: delta))
+                // Hot path: CoreAudio + cached isPlaying, no MediaRemote query.
+                return .volumeState(try await handler.adjustVolume(delta: delta, cachedIsPlaying: cachedIsPlaying))
             case .volumeToggleMute:
                 return .volumeState(try await handler.toggleMute())
             case .mediaPlay:
                 try handler.mediaPlay()
+                cachedIsPlaying = true
                 return .ack(CommandAck(commandId: commandId, success: true))
             case .mediaPause:
                 try handler.mediaPause()
+                cachedIsPlaying = false
                 return .ack(CommandAck(commandId: commandId, success: true))
             case .mediaTogglePlayPause:
                 try handler.mediaTogglePlayPause()
+                cachedIsPlaying = !cachedIsPlaying
                 return .ack(CommandAck(commandId: commandId, success: true))
             case .mediaRewindTen:
                 try handler.mediaRewindTen()
