@@ -10,7 +10,6 @@
 		AA0030 /* VolumeRemoteMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0010 /* VolumeRemoteMacApp.swift */; };
 		AA0031 /* CommandHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0011 /* CommandHandler.swift */; };
 		AA0033 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0014 /* MenuBarView.swift */; };
-		AA0034 /* CommandDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0015 /* CommandDispatcher.swift */; };
 		FC7FFDCE521B4C458D4E1099 /* PermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C341E65C80514883A21BF6C6 /* PermissionManager.swift */; };
 		AA0050 /* VolumeRemoteShared in Frameworks */ = {isa = PBXBuildFile; productRef = AA0040 /* VolumeRemoteShared */; };
 		AA0051 /* VolumeRemoteTransport in Frameworks */ = {isa = PBXBuildFile; productRef = AA0041 /* VolumeRemoteTransport */; };
@@ -68,7 +67,6 @@
 		AA0012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0013 /* VolumeRemoteMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolumeRemoteMac.entitlements; sourceTree = "<group>"; };
 		AA0014 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
-		AA0015 /* CommandDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandDispatcher.swift; sourceTree = "<group>"; };
 		C341E65C80514883A21BF6C6 /* PermissionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionManager.swift; sourceTree = "<group>"; };
 		AA0020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA0090 /* VolumeRemoteMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolumeRemoteMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -185,7 +183,6 @@
 				AA0010 /* VolumeRemoteMacApp.swift */,
 				AA0011 /* CommandHandler.swift */,
 				AA0014 /* MenuBarView.swift */,
-				AA0015 /* CommandDispatcher.swift */,
 				C341E65C80514883A21BF6C6 /* PermissionManager.swift */,
 				AA0072 /* TrustedDeviceStore.swift */,
 				AA0076 /* MacIdentity.swift */,
@@ -455,7 +452,6 @@
 				AA0030 /* VolumeRemoteMacApp.swift in Sources */,
 				AA0031 /* CommandHandler.swift in Sources */,
 				AA0033 /* MenuBarView.swift in Sources */,
-				AA0034 /* CommandDispatcher.swift in Sources */,
 				FC7FFDCE521B4C458D4E1099 /* PermissionManager.swift in Sources */,
 				AA0071 /* TrustedDeviceStore.swift in Sources */,
 				AA0075 /* MacIdentity.swift in Sources */,
