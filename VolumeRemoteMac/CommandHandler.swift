@@ -263,8 +263,7 @@ struct CommandHandler {
 
     func cursorScroll(dy: CGFloat) throws {
         guard AXIsProcessTrusted() else { throw CommandError.accessibilityDenied }
-        let clamped = max(Float(Int32.min), min(Float(Int32.max), -Float(dy)))
-        let scrollDelta = Int32(clamped)
+        guard let scrollDelta = ScrollDeltaClamp.clamp(Float(dy)) else { return }
         guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
                                   wheelCount: 1, wheel1: scrollDelta, wheel2: 0, wheel3: 0)
         else { throw CommandError.cgEventFailed }
