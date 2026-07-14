@@ -107,7 +107,17 @@ public final class RemoteViewModel: ObservableObject {
         holdTask?.cancel()
         holdTask = nil
         let final = volume
-        Task { if let s = try? await remote.volumeSet(final) { applyState(s) } }
+        // Route through the queue so the final value is guaranteed to be the last
+        // write — an older coalesced value from the just-cancelled hold loop cannot
+        // land on the Mac after this send.
+        Task {
+            do {
+                let s = try await cmdQueue.finish(with: final, via: remote)
+                applyState(s)
+            } catch {
+                showError(error)
+            }
+        }
     }
 
     public func mediaTogglePlayPause() {

@@ -400,4 +400,42 @@ private actor TestGate {
         #expect(!sentValues.contains(99), "value enqueued during a failing flush must be dropped")
         #expect(sentValues.contains(77), "queue must recover and send values enqueued after the error")
     }
+
+    // slow in-flight send + pending older value + release → final must win
+    @Test @MainActor func finishWinsOverPendingCoalesced() async throws {
+        let mock = MockRemote()
+        var sentValues: [Int] = []
+
+        let firstCallRunning = TestGate()
+        let releaseFirst = TestGate()
+
+        mock.volumeSetBehavior = { value in
+            sentValues.append(value)
+            if value == 42 {
+                await firstCallRunning.open()
+                await releaseFirst.wait()
+            }
+            return VolumeState(volume: value, muted: false)
+        }
+
+        let queue = VolumeCommandQueue()
+
+        // Start a slow flush with 42
+        await queue.enqueue(42, via: mock)
+        await firstCallRunning.wait()
+
+        // Enqueue an older-intermediate value while flush is mid-send
+        await queue.enqueue(50, via: mock)
+
+        // Finish must displace 50 and guarantee 99 is last
+        let finishTask = Task { try await queue.finish(with: 99, via: mock) }
+
+        // Release the in-flight send
+        await releaseFirst.open()
+
+        let state = try await finishTask.value
+        #expect(state.volume == 99)
+        #expect(sentValues.last == 99, "final value must be the last write")
+        #expect(!sentValues.contains(50), "intermediate pending value must be discarded")
+    }
 }
