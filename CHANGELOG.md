@@ -42,6 +42,8 @@ All notable changes to VolumeRemote are documented here.
 - Media row shows the four showcased controls — rewind 10 s, play/pause, stop, forward 10 s — themed via `AppTheme` tokens in every skin
 
 ### Changed
+- `CommandDispatcher` moved to the shared package behind seven injectable service protocols (audio, media, input, applications, diagnostics, network identity, display wake); the Mac target now provides thin OS adapters — dispatch semantics are covered by 33 unit tests with fake services and the wire format is unchanged
+- `SettingsView` split into focused section files and its four TODO-flagged duplicate implementations replaced with the existing design-system components (`CutePaletteSwatch`, `cuteCard`, `MascotView`, `StickerButtonStyle`)
 - README: MultipeerConnectivity transport described accurately (not AWDL-only), media-row description matches the shipped controls, cute-mode variation claim softened to match the code, complete list of identifiers to change when re-provisioning; CONTRIBUTING requires Xcode 16+; SECURITY.md documents the mutual-auth design and its first-pairing limits; E2E checklist matches the one-peer invitation policy and covers widget staleness, secret-rotation disconnects, and theme/VoiceOver spot checks
 - Dead code removed: unused `DesignTokens` enum, unused timing constants, `secondsLeft`, `previewFg`, and a no-op theme conditional
 - README corrected to match the code: cursor/scroll documented as unacked, hold-volume mechanism described accurately, Deck app chips described as personal-setup keyboard-shortcut triggers, layout includes the widget target and package modules, Xcode 16+ requirement, developer-signed/sideloaded distribution wording (#13)

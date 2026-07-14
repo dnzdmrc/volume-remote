@@ -28,7 +28,7 @@ final class AppState: ObservableObject {
     @Published var pinManager: PinManager
 
     private let log = Logger(subsystem: "com.volumeremote", category: "MacApp")
-    private let handler = CommandHandler()
+    private let services: CommandServices
     private let server = MacTransportServer()
     private let dispatcher: CommandDispatcher
     private let pairing: PairingCoordinator<MCPeerID>
@@ -40,7 +40,17 @@ final class AppState: ObservableObject {
         // before all stored properties (pairing) are initialized.
         let pin = PinManager()
         pinManager = pin
-        dispatcher = CommandDispatcher(handler: handler)
+        let svc = CommandServices(
+            audio: CoreAudioController(),
+            media: MediaRemoteController(),
+            input: CGEventInjector(),
+            apps: WorkspaceApplicationManager(),
+            diagnostics: SystemDiagnostics(),
+            network: WiFiIdentity(),
+            display: DisplayWaker()
+        )
+        services = svc
+        dispatcher = CommandDispatcher(services: svc)
         pairing = PairingCoordinator(pinManager: pin, store: TrustedDeviceStore.shared)
 
         pinManager.objectWillChange
@@ -115,7 +125,7 @@ final class AppState: ObservableObject {
 
     func refreshVolume() {
         Task { @MainActor in
-            if let state = try? await self.handler.getVolumeState() {
+            if let state = try? await self.services.audio.getVolumeState() {
                 self.volumeState = state
             }
         }
@@ -165,7 +175,7 @@ final class AppState: ObservableObject {
     /// paired sends and the Keychain persistence the coordinator can't do.
     private func finishPairing(peer: MCPeerID, deviceID: UUID, sessionToken: String, sharedSecret: Data, serverProof: Data) {
         do {
-            let mac = handler.getWiFiMACAddress()
+            let mac = services.network.getWiFiMACAddress()
             // Send macInfo FIRST so iOS has macID before saving TrustedMac.
             try server.send(
                 RemoteEnvelope(payload: .macInfo(MacInfoPayload(wifiMACAddress: mac, macID: MacIdentity.shared.macID))),
