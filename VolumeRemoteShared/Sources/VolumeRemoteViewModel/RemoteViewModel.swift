@@ -133,7 +133,7 @@ public final class RemoteViewModel: ObservableObject {
         let previous = isPlaying
         isPlaying.toggle()
         Task {
-            do { try await remote.mediaTogglePlayPause() }
+            do { try await remote.mediaTogglePlayPause(); lastError = nil }
             catch { isPlaying = previous; showError(error) }
         }
     }
@@ -142,7 +142,7 @@ public final class RemoteViewModel: ObservableObject {
         let previous = isPlaying
         isPlaying = true
         Task {
-            do { try await remote.mediaPlay() }
+            do { try await remote.mediaPlay(); lastError = nil }
             catch { isPlaying = previous; showError(error) }
         }
     }
@@ -151,7 +151,7 @@ public final class RemoteViewModel: ObservableObject {
         let previous = isPlaying
         isPlaying = false
         Task {
-            do { try await remote.mediaPause() }
+            do { try await remote.mediaPause(); lastError = nil }
             catch { isPlaying = previous; showError(error) }
         }
     }

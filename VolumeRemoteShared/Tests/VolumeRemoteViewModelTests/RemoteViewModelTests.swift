@@ -192,19 +192,19 @@ private struct MockTransportError: Error, LocalizedError {
     }
 
     @Test @MainActor func lastErrorClearsOnSubsequentSuccess() async throws {
-        // After a failed media command, a subsequent successful command clears lastError
-        // indirectly via the next optimistic path (volume commands use try? and don't touch lastError).
-        // This verifies the error state is not sticky across independent commands.
         let mock = MockRemote()
         mock.mediaPlayBehavior = { throw MockTransportError() }
         let vm = RemoteViewModel(remote: mock)
+
+        // Fail first — error must appear
         vm.mediaPlay()
         try await Task.sleep(nanoseconds: 10_000_000)
         #expect(vm.lastError != nil)
 
-        // Reset — a fresh successful play clears nothing (lastError is write-only from outside),
-        // but the ViewModel itself doesn't auto-clear. Verify it stays set unless overwritten.
-        vm.lastError = nil
+        // Succeed next — a successful media command clears lastError
+        mock.mediaPlayBehavior = nil
+        vm.mediaPlay()
+        try await Task.sleep(nanoseconds: 10_000_000)
         #expect(vm.lastError == nil)
     }
 }
