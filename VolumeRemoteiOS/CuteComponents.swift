@@ -271,33 +271,77 @@ struct CutePaletteSwatch: View {
     let palette: CutePalette
     let isSelected: Bool
     let action: () -> Void
+    /// When true, renders a compact 28×28 accent dot instead of the full 52×52 layered swatch.
+    var compact: Bool = false
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                ZStack {
-                    Circle()
-                        .fill(palette.bg)
-                        .overlay(Circle().strokeBorder(palette.ink, lineWidth: isSelected ? 2 : 1))
-                        .shadow(color: palette.ink.opacity(isSelected ? 0.18 : 0), radius: 0, x: 0, y: 2)
-
-                    Circle()
-                        .fill(palette.accent)
-                        .padding(8)
-                        .overlay(
-                            Circle()
-                                .fill(palette.accentDeep)
-                                .padding(16)
+            if compact {
+                Circle()
+                    .fill(palette.accent)
+                    .frame(width: 28, height: 28)
+                    .overlay(
+                        Circle().strokeBorder(
+                            isSelected ? palette.ink : Color.clear,
+                            lineWidth: 2
                         )
-                }
-                .frame(width: 52, height: 52)
+                    )
+                    .accessibilityLabel(palette.displayName)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+            } else {
+                VStack(spacing: 6) {
+                    ZStack {
+                        Circle()
+                            .fill(palette.bg)
+                            .overlay(Circle().strokeBorder(palette.ink, lineWidth: isSelected ? 2 : 1))
+                            .shadow(color: palette.ink.opacity(isSelected ? 0.18 : 0), radius: 0, x: 0, y: 2)
 
-                Text(palette.displayName)
-                    .font(.system(size: 10, weight: isSelected ? .semibold : .regular, design: .rounded))
-                    .foregroundColor(isSelected ? Color(hex: "282B4A") : Color(hex: "282B4A").opacity(0.55))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                        Circle()
+                            .fill(palette.accent)
+                            .padding(8)
+                            .overlay(
+                                Circle()
+                                    .fill(palette.accentDeep)
+                                    .padding(16)
+                            )
+                    }
+                    .frame(width: 52, height: 52)
+
+                    Text(palette.displayName)
+                        .font(.system(size: 10, weight: isSelected ? .semibold : .regular, design: .rounded))
+                        .foregroundColor(isSelected ? Color(hex: "282B4A") : Color(hex: "282B4A").opacity(0.55))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .accessibilityLabel(palette.displayName)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: — Cute toggle style (used in Settings for mascot + mirror toggles)
+
+struct CuteToggleStyle: ToggleStyle {
+    var ink: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(action: { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+            configuration.isOn = !configuration.isOn
+        }}) {
+            ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                Capsule()
+                    .fill(configuration.isOn ? Color(hex: "D88AA1") : Color(hex: "F5EBD2"))
+                    .overlay(Capsule().strokeBorder(ink, lineWidth: 1.5))
+                    .frame(width: 52, height: 30)
+                    .shadow(color: ink.opacity(0.12), radius: 0, x: 0, y: 2)
+                Circle()
+                    .fill(.white)
+                    .overlay(Circle().strokeBorder(ink, lineWidth: 1.5))
+                    .frame(width: 22, height: 22)
+                    .padding(3)
             }
         }
         .buttonStyle(.plain)

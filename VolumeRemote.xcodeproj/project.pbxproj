@@ -33,6 +33,10 @@
 		BB004B /* AppNavigatorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB002A /* AppNavigatorCard.swift */; };
 		BB004C /* DeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB002B /* DeckView.swift */; };
 		BB004E /* CuteComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB004D /* CuteComponents.swift */; };
+		BB00A1 /* SettingsCuteSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0091 /* SettingsCuteSection.swift */; };
+		BB00A2 /* SettingsAppearanceSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0092 /* SettingsAppearanceSection.swift */; };
+		BB00A3 /* SettingsBehaviourSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0093 /* SettingsBehaviourSection.swift */; };
+		BB00A4 /* SettingsDiagnosticsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0094 /* SettingsDiagnosticsSection.swift */; };
 		BB0061 /* TrackpadSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB004F /* TrackpadSurface.swift */; };
 		BB0063 /* TrackpadViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0062 /* TrackpadViewModel.swift */; };
 		BB0065 /* SpecialKeysBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0064 /* SpecialKeysBar.swift */; };
@@ -93,6 +97,10 @@
 		BB002A /* AppNavigatorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigatorCard.swift; sourceTree = "<group>"; };
 		BB002B /* DeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckView.swift; sourceTree = "<group>"; };
 		BB004D /* CuteComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuteComponents.swift; sourceTree = "<group>"; };
+		BB0091 /* SettingsCuteSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCuteSection.swift; sourceTree = "<group>"; };
+		BB0092 /* SettingsAppearanceSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAppearanceSection.swift; sourceTree = "<group>"; };
+		BB0093 /* SettingsBehaviourSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBehaviourSection.swift; sourceTree = "<group>"; };
+		BB0094 /* SettingsDiagnosticsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDiagnosticsSection.swift; sourceTree = "<group>"; };
 		BB004F /* TrackpadSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadSurface.swift; sourceTree = "<group>"; };
 		BB0062 /* TrackpadViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadViewModel.swift; sourceTree = "<group>"; };
 		BB0064 /* SpecialKeysBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpecialKeysBar.swift; sourceTree = "<group>"; };
@@ -219,6 +227,10 @@
 				BB002A /* AppNavigatorCard.swift */,
 				BB002B /* DeckView.swift */,
 				BB004D /* CuteComponents.swift */,
+				BB0091 /* SettingsCuteSection.swift */,
+				BB0092 /* SettingsAppearanceSection.swift */,
+				BB0093 /* SettingsBehaviourSection.swift */,
+				BB0094 /* SettingsDiagnosticsSection.swift */,
 				BB004F /* TrackpadSurface.swift */,
 				BB0062 /* TrackpadViewModel.swift */,
 				BB0064 /* SpecialKeysBar.swift */,
@@ -485,6 +497,10 @@
 				BB004B /* AppNavigatorCard.swift in Sources */,
 				BB004C /* DeckView.swift in Sources */,
 				BB004E /* CuteComponents.swift in Sources */,
+				BB00A1 /* SettingsCuteSection.swift in Sources */,
+				BB00A2 /* SettingsAppearanceSection.swift in Sources */,
+				BB00A3 /* SettingsBehaviourSection.swift in Sources */,
+				BB00A4 /* SettingsDiagnosticsSection.swift in Sources */,
 				BB0061 /* TrackpadSurface.swift in Sources */,
 				BB0063 /* TrackpadViewModel.swift in Sources */,
 				BB0065 /* SpecialKeysBar.swift in Sources */,
