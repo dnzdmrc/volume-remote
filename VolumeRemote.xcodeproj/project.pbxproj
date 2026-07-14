@@ -19,7 +19,6 @@
 		BB0032 /* RemoteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0012 /* RemoteController.swift */; };
 		BB0033 /* iOSAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0013 /* iOSAppState.swift */; };
 		BB0034 /* VolumeRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0014 /* VolumeRing.swift */; };
-		BB0035 /* ContinuousButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0015 /* ContinuousButton.swift */; };
 		BB00F0 /* HoldButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00F1 /* HoldButton.swift */; };
 		BB0036 /* MediaControlRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0016 /* MediaControlRow.swift */; };
 		BB0037 /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0017 /* RemoteView.swift */; };
@@ -77,7 +76,6 @@
 		BB0012 /* RemoteController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteController.swift; sourceTree = "<group>"; };
 		BB0013 /* iOSAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSAppState.swift; sourceTree = "<group>"; };
 		BB0014 /* VolumeRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeRing.swift; sourceTree = "<group>"; };
-		BB0015 /* ContinuousButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinuousButton.swift; sourceTree = "<group>"; };
 		BB00F1 /* HoldButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldButton.swift; sourceTree = "<group>"; };
 		BB0016 /* MediaControlRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControlRow.swift; sourceTree = "<group>"; };
 		BB0017 /* RemoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteView.swift; sourceTree = "<group>"; };
@@ -205,7 +203,6 @@
 				BB0010 /* VolumeRemoteiOSApp.swift */,
 				BB0013 /* iOSAppState.swift */,
 				BB0014 /* VolumeRing.swift */,
-				BB0015 /* ContinuousButton.swift */,
 				BB00F1 /* HoldButton.swift */,
 				BB0016 /* MediaControlRow.swift */,
 				BB0017 /* RemoteView.swift */,
@@ -474,7 +471,6 @@
 				BB0033 /* iOSAppState.swift in Sources */,
 				BB0032 /* RemoteController.swift in Sources */,
 				BB0034 /* VolumeRing.swift in Sources */,
-				BB0035 /* ContinuousButton.swift in Sources */,
 				BB00F0 /* HoldButton.swift in Sources */,
 				BB0036 /* MediaControlRow.swift in Sources */,
 				BB0037 /* RemoteView.swift in Sources */,
@@ -528,6 +524,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = VolumeRemoteMac/Info.plist;
@@ -536,6 +533,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.volumeremote.VolumeRemoteMac;
 				PRODUCT_NAME = VolumeRemoteMac;
 				SDKROOT = macosx;
@@ -552,6 +550,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = VolumeRemoteMac/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -559,6 +558,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.volumeremote.VolumeRemoteMac;
 				PRODUCT_NAME = VolumeRemoteMac;
 				SDKROOT = macosx;
@@ -574,12 +574,14 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteiOS/VolumeRemoteiOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = VolumeRemoteiOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.volumeremote.VolumeRemoteiOS;
 				PRODUCT_NAME = VolumeRemoteiOS;
 				SDKROOT = iphoneos;
@@ -597,12 +599,14 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteiOS/VolumeRemoteiOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = VolumeRemoteiOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.volumeremote.VolumeRemoteiOS;
 				PRODUCT_NAME = VolumeRemoteiOS;
 				SDKROOT = iphoneos;
@@ -619,6 +623,7 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteWidgets/VolumeRemoteWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = VolumeRemoteWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -626,6 +631,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.volumeremote.VolumeRemoteiOS.VolumeRemoteWidgets";
 				PRODUCT_NAME = VolumeRemoteWidgets;
 				SDKROOT = iphoneos;
@@ -643,6 +649,7 @@
 				CODE_SIGN_ENTITLEMENTS = VolumeRemoteWidgets/VolumeRemoteWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = VolumeRemoteWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -650,6 +657,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.volumeremote.VolumeRemoteiOS.VolumeRemoteWidgets";
 				PRODUCT_NAME = VolumeRemoteWidgets;
 				SDKROOT = iphoneos;

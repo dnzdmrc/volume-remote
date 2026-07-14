@@ -32,7 +32,9 @@ The iPhone shows a volume ring and media controls. Tapping or holding the +/− 
   <img src="docs/screenshots/deck-sand.png" width="170" alt="Deck tab">
 </p>
 
-The **Trackpad** tab turns the iPhone screen into a wireless trackpad — two-finger scroll, long-press right-click, and a keyboard strip for typing. The **Deck** tab gives one-tap access to running apps, Mission Control, Spotlight, Screenshot, Area Shot, Lock Screen, Force Quit, and more.
+The **Trackpad** tab turns the iPhone screen into a wireless trackpad — two-finger scroll, long-press right-click, and a keyboard strip for typing. The **Deck** tab gives one-tap access to system actions (Mission Control, Spotlight, Screenshot, Area Shot, Lock Screen, Force Quit) and one-tap keyboard-shortcut triggers for streaming apps (mapped in code as ⌘-digit keystrokes matching the maintainer's browser shortcuts — personal-setup specific).
+
+> **Note:** The app-chip shortcuts in Deck post hardcoded keyboard shortcuts rather than launching apps by name. They work out of the box only if your browser tabs match the maintainer's layout. To use them for different apps, update `CommandHandler.appLaunch` with your own key codes.
 
 ### Design & Themes
 
@@ -98,11 +100,11 @@ The design exercise was understanding how far a single component tree can flex �
 
 ## How it's built
 
-The wire protocol is JSON envelopes over a MultipeerConnectivity session. Each command (`volumeAdjust`, `mediaTogglePlayPause`, etc.) carries a UUID; the Mac acks each one so the iOS side can apply optimistic updates and correct if something fails.
+The wire protocol is JSON envelopes over a MultipeerConnectivity session. Each command (`volumeAdjust`, `mediaTogglePlayPause`, etc.) carries a UUID; the Mac acks most commands so the iOS side can apply optimistic updates and resync with ground truth on failure. Cursor-movement and cursor-scroll commands are fire-and-forget (no ack returned) for latency reasons.
 
 On the Mac, volume goes through CoreAudio HAL — `AudioObjectSetPropertyData` on the default output device. Some USB DACs don't expose the HAL volume property, so there's an osascript fallback that's slower (~80 ms) but silent about it. Media keys go through `MRMediaRemoteSendCommand` in Apple's private MediaRemote framework, loaded at runtime via `dlopen`.
 
-Hold buttons ramp volume continuously by firing `volumeAdjust(delta:)` on a timer — the delta is applied server-side from current state each tick, so rapid commands don't drift if a packet is delayed. An actor-backed command queue serialises concurrent sends.
+Hold buttons ramp volume continuously via optimistic local increments: `RemoteViewModel.beginHoldVolume` updates the ring immediately each tick and coalesces those updates into `volumeSet` calls dispatched through an actor-backed command queue. A concurrent ground-truth fetch runs at hold start; if the Mac's actual volume diverges by more than 5 units (e.g. the user also moved the Mac keyboard) the ring snaps to ground truth before the fast loop continues.
 
 The whole project has zero third-party dependencies — transport, crypto (CryptoKit HMAC + Keychain), UI, and widgets are all built on Apple frameworks alone.
 
@@ -120,7 +122,7 @@ The whole project has zero third-party dependencies — transport, crypto (Crypt
 │        │                          CoreAudio HAL    MRMediaRemote        │
 │        │                          (volume/mute)  (play/pause/skip)      │
 │        │                                                                 │
-│        └─◄── ack envelope (corrects optimistic state on failure)        │
+│        └─◄── ack envelope (lets UI resync with ground truth; media toggles revert on error)        │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -156,16 +158,20 @@ The session token is per-session and in-memory — discarded on disconnect or ap
 ## Layout
 
 ```
-VolumeRemoteiOS/      iPhone app — SwiftUI, RemoteViewModel, transport client
-VolumeRemoteMac/      Mac menu-bar app — CommandHandler (CoreAudio + MRMediaRemote)
-VolumeRemoteShared/   Wire types shared between both targets (Swift package)
+VolumeRemoteiOS/        iPhone app — SwiftUI, RemoteViewModel, transport client
+VolumeRemoteMac/        Mac menu-bar app — CommandHandler (CoreAudio + MRMediaRemote)
+VolumeRemoteWidgets/    iOS WidgetKit extension (small/medium volume + status widgets)
+VolumeRemoteShared/     Swift package with three modules:
+  VolumeRemoteShared    Wire types (commands, acks, envelope)
+  VolumeRemoteTransport MPC session management (iOS client + Mac server)
+  VolumeRemoteViewModel iOS-side state machine (RemoteViewModel, actor command queue)
 ```
 
 ## Requirements
 
 - macOS 14 Sonoma+, iOS 17+
 - Wi-Fi and Bluetooth enabled on both devices (AWDL needs both — no shared router required)
-- Xcode 15+
+- Xcode 16+ (Swift Testing framework used in the shared package test suite)
 
 ## Build
 
@@ -184,6 +190,8 @@ xcodebuild -workspace VolumeRemote.xcworkspace \
 ```
 
 Start the Mac app first — it advertises the MPC service. The iPhone discovers and connects automatically.
+
+For a full manual-test walkthrough (pairing, volume, trackpad, widgets, deck, silent re-auth), see [`docs/e2e-test-checklist.md`](docs/e2e-test-checklist.md).
 
 ## Troubleshooting
 
@@ -210,7 +218,7 @@ If the toggle is missing, the app hasn't requested the permission yet — run it
 
 ## Notes
 
-**App Store:** The media control feature uses `MRMediaRemoteSendCommand` from Apple's private MediaRemote framework, loaded at runtime via `dlopen`. This is what allows play/pause to work against any app rather than just the registered now-playing target. Apple rejects apps that use private frameworks, so this build is sideload/TestFlight only. The volume and transport layers have no such restriction.
+**App Store:** The media control feature uses `MRMediaRemoteSendCommand` from Apple's private MediaRemote framework, loaded at runtime via `dlopen`. This is what allows play/pause to work against any app rather than just the registered now-playing target. Apple rejects apps that use private frameworks, so this build is developer-signed/sideloaded (not App Store distributable). TestFlight distribution may also be blocked at review for the same reason. The volume and transport layers have no such restriction.
 
 **Bundle IDs:** You'll need to set your own bundle identifiers and signing team in Xcode project settings before building.
 

@@ -19,7 +19,7 @@ Examples of unacceptable behaviour:
 
 ## Enforcement
 
-Instances of unacceptable behaviour may be reported by opening a GitHub issue or contacting the maintainer directly. All complaints will be reviewed and investigated promptly and fairly.
+Instances of unacceptable behaviour may be reported by contacting the maintainer via the email address on the GitHub profile. Please do not open a public GitHub issue for conduct reports. All complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution
 

@@ -31,7 +31,7 @@ The Mac shares its Wi-Fi MAC address with paired devices so they can send Wake-o
 
 ## Reporting a Vulnerability
 
-If you find a security issue (e.g. a way to pair without the PIN, an HMAC or token bypass, or a command injection via osascript), please open a GitHub issue with the label `security`. For anything sensitive, email the maintainer directly — address in the GitHub profile.
+If you find a security issue (e.g. a way to pair without the PIN, an HMAC or token bypass, or a command injection via osascript), please use **GitHub private vulnerability reporting**: go to the Security tab of this repository and click "Report a vulnerability". This keeps the report confidential until a fix is available. If private reporting is unavailable, contact the maintainer via the email address on the GitHub profile.
 
 Please include:
 - A description of the issue and its impact
