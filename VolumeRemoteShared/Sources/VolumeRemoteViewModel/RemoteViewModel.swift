@@ -24,6 +24,7 @@ public final class RemoteViewModel: ObservableObject {
     }
 
     private var holdTask: Task<Void, Never>?
+    private var appHintTask: Task<Void, Never>?
     private let cmdQueue = VolumeCommandQueue()
     private let remote: any VolumeControlling & MediaControlling & SystemControlling
 
@@ -187,9 +188,14 @@ public final class RemoteViewModel: ObservableObject {
     }
 
     private func showAppHint(_ name: String) {
+        appHintTask?.cancel()
         appHintText = name
-        Task {
+        appHintTask = Task {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
+            // Guard cancellation: when this task is cancelled the sleep throws
+            // CancellationError which try? silently swallows, and without this
+            // guard the nil-clear would still run and wipe a newer hint.
+            guard !Task.isCancelled else { return }
             appHintText = nil
         }
     }

@@ -209,6 +209,31 @@ private struct MockTransportError: Error, LocalizedError {
     }
 }
 
+// MARK: - App hint race
+
+@Suite struct AppHintRaceTests {
+    // Verifies that cancelling the first hint's expiry task does not clear a
+    // newer hint. Without the guard-isCancelled fix, try? swallows CancellationError
+    // and the nil-clear runs immediately, wiping the second hint.
+    @Test @MainActor func laterHintSurvivesCancelledEarlierExpiry() async throws {
+        let mock = MockRemote()
+        let vm = RemoteViewModel(remote: mock)
+
+        // Trigger first hint via launchApp (calls showAppHint internally)
+        vm.launchApp(.youtube)
+        try await Task.sleep(nanoseconds: 10_000_000) // let Task run; hint = "YouTube"
+
+        // Second launch replaces hint and must cancel first hint's expiry task
+        vm.launchApp(.netflix)
+        try await Task.sleep(nanoseconds: 10_000_000) // let Task run; hint = "Netflix"
+
+        // Without the fix: cancelled YouTube task runs appHintText = nil → hint is nil
+        // With the fix: cancelled task checks isCancelled and returns → hint is "Netflix"
+        #expect(vm.appHintText == "Netflix",
+                "cancelled expiry task must not clear a newer hint")
+    }
+}
+
 // MARK: - Stored MAC address cache
 
 @Suite struct StoredMACAddressTests {
