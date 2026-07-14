@@ -5,9 +5,39 @@ All notable changes to VolumeRemote are documented here.
 ## [Unreleased]
 
 ### Security
+- Mutual authentication (protocol v11): the Mac now proves knowledge of the rotated shared secret via a transcript-bound server proof carried in `paired` — an impersonating peer can no longer place the iPhone in the authenticated state or overwrite its stored secret. First-pairing TOFU limitation unchanged and documented
+- New `ClientPairingCoordinator` state machine on iOS fails closed on unsolicited or out-of-order handshake messages and wipes all pairing state on disconnect — partial handshake state no longer leaks into the next session
+- Envelopes are validated against their command's required protocol version on both receive paths, and the send side derives the envelope version from the payload so callers cannot understamp
+- Authentication-critical Mac sends (PIN challenge, pairing effects) log failures and invalidate the peer's pairing state instead of silently discarding errors
+- Wake-on-LAN no longer falls back to an arbitrary stored MAC address when the display-name lookup misses
+
+### Security
 - Command authorization now binds the session token to the authenticated peer — a captured token presented by any other connected peer is rejected (#11)
 - Challenge nonces are generated via CryptoKit (`SymmetricKey`), removing the silently-ignored `SecRandomCopyBytes` failure path that could produce an all-zero nonce (#11)
 - Security reports route through GitHub private vulnerability reporting instead of public issues; conduct reports go to the maintainer's profile email (#13)
+
+### Fixed
+- Releasing a volume hold is guaranteed to be the final write — `VolumeCommandQueue.finish(with:)` atomically supersedes any pending coalesced value, so a stale value can no longer arrive after release
+- Widgets now flip to disconnected deterministically 60 s after the app stops updating shared state, instead of showing stale connected state until the 15-minute fallback; timeline state is read once per refresh
+- Volume up/down failures revert the optimistic value and surface the error banner instead of being silently discarded; a successful media command clears the error banner
+- Volume set/adjust no longer wait on the private MediaRemote playback query — playback state is cached and refreshed on connect, media commands, and keepalive, keeping the hold ramp responsive
+- Wi-Fi MAC lookup uses `getifaddrs` instead of spawning a blocking `ifconfig` process on the pairing path
+- App activate/quit return an error when no matching app is running instead of a false success ack
+- Keychain trust-store writes update the in-memory cache only after persistence succeeds, and failures are logged; the Mac identity is cached in-process so it cannot drift within a run
+- Darwin notification observers register through a weak token and are removed in `deinit`; `PhoneVolumeMonitor` is main-actor isolated with a cancellable debounce
+- Remote trackpad/keyboard input queues are O(1), cancellable, and cleared on disconnect so stale keystrokes cannot reach a reconnected session; a delayed app-hint can no longer clear a newer hint
+- `PendingCommandStore` is capped at 64 entries, reports I/O and corruption through a diagnostics hook, and recovers from corrupted files
+- Diagnostics report real per-process CPU usage sampled via `proc_pid_rusage` instead of a hardcoded 0.0
+- iOS app icon set restructured to the modern single-size format — build is warning-clean
+
+### Added
+- Golden wire-format fixtures: 34 tests pin the exact JSON encoding of every command and payload kind, so incompatible protocol refactors fail in CI
+- First accessibility pass: VoiceOver labels, values, and hints on all icon-only controls (app + widgets), decorative elements hidden, Reduce Motion respected by all looping animations
+- Media row shows the four showcased controls — rewind 10 s, play/pause, stop, forward 10 s — themed via `AppTheme` tokens in every skin
+
+### Changed (docs)
+- README: MultipeerConnectivity transport described accurately (not AWDL-only), media-row description matches the shipped controls, cute-mode variation claim softened to match the code, complete list of identifiers to change when re-provisioning; CONTRIBUTING requires Xcode 16+; SECURITY.md documents the mutual-auth design and its first-pairing limits; E2E checklist matches the one-peer invitation policy and covers widget staleness, secret-rotation disconnects, and theme/VoiceOver spot checks
+- Dead code removed: unused `DesignTokens` enum, unused timing constants, `secondsLeft`, `previewFg`, and a no-op theme conditional
 
 ### Fixed
 - `cursorScroll` could trap on extreme or non-finite wire deltas — deltas now sanitised by `ScrollDeltaClamp` (nil on NaN/infinity, saturating clamp) (#10)
