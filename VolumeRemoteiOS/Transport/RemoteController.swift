@@ -90,9 +90,9 @@ final class RemoteController: NSObject, RemoteControlling {
                 cancelPinResponseTimeout()
                 onPinLocked?(peerName)
 
-            case .notifyResyncRequired:
+            case .notifyResyncRequired(let macID):
                 cancelPinResponseTimeout()
-                if case .challenged(_, let macID) = coordinator.phase {
+                if let macID {
                     PairingManager.shared.clearSecret(for: macID)
                 }
                 onPinRequired?(peerName)

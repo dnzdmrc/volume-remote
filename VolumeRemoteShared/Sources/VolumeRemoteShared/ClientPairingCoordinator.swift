@@ -54,8 +54,9 @@ public enum ClientPairingEffect: Sendable {
     case notifyAuthenticated(sessionToken: String, macID: UUID, wifiMAC: String?, deviceSecret: Data)
     case notifyPinRejected(attemptsRemaining: Int)
     case notifyPinLocked
-    /// Host must clear any stored secret for this Mac and re-pair via PIN.
-    case notifyResyncRequired
+    /// Host must clear the stored secret for `macID` (nil when the resync
+    /// arrived outside a handshake) and re-pair via PIN.
+    case notifyResyncRequired(macID: UUID?)
     /// Protocol violation — coordinator has reset to idle; host should
     /// cancel timeouts and log/surface the error.
     case protocolViolation(ClientPairingError)
@@ -129,14 +130,28 @@ public final class ClientPairingCoordinator {
         case .paired(let token, let serverProof):
             return handlePaired(token: token, serverProof: serverProof, protocolVersion: protocolVersion)
         case .pinRejected(let remaining):
-            phase = .idle
+            // The Mac keeps its challenge nonce pending across rejections, so a
+            // retry with the same nonce is valid — drop back to `challenged`
+            // instead of idle, or submitPIN would dead-end on its phase guard.
+            if case .submitted(let nonce, let macID, _, _) = phase, remaining > 0 {
+                phase = .challenged(nonce: nonce, macID: macID)
+            } else {
+                phase = .idle
+            }
             return [.notifyPinRejected(attemptsRemaining: remaining)]
         case .pinLocked:
             phase = .idle
             return [.notifyPinLocked]
         case .pinResyncRequired:
+            // Secrets drifted: surface the macID so the host can clear its stale
+            // copy, and stay in `challenged` (Mac's nonce is still pending) so
+            // the user can immediately re-pair with the on-screen PIN.
+            if case .submitted(let nonce, let macID, _, _) = phase {
+                phase = .challenged(nonce: nonce, macID: macID)
+                return [.notifyResyncRequired(macID: macID)]
+            }
             phase = .idle
-            return [.notifyResyncRequired]
+            return [.notifyResyncRequired(macID: nil)]
         default:
             return []
         }
