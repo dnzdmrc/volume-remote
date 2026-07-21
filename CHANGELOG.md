@@ -15,6 +15,7 @@ All notable changes to VolumeRemote are documented here.
 - Security reports route through GitHub private vulnerability reporting instead of public issues; conduct reports go to the maintainer's profile email (#13)
 
 ### Fixed
+- PIN retry and secret resync no longer dead-end: a wrong PIN with attempts remaining returns the client to the challenged phase (the Mac keeps its nonce pending, so retrying in-session works), and `pinResyncRequired` now surfaces the Mac's ID so the stale shared secret is actually cleared — previously the client reset to idle, retries were silently dropped, and the drifted secret survived to fail every reconnect
 - Releasing a volume hold is guaranteed to be the final write — `VolumeCommandQueue.finish(with:)` atomically supersedes any pending coalesced value, so a stale value can no longer arrive after release
 - Widgets now flip to disconnected deterministically 60 s after the app stops updating shared state, instead of showing stale connected state until the 15-minute fallback; timeline state is read once per refresh
 - Volume up/down failures revert the optimistic value and surface the error banner instead of being silently discarded; a successful media command clears the error banner

@@ -214,4 +214,79 @@ import Testing
         #expect(pairedEffects.contains { if case .notifyAuthenticated = $0 { return true }; return false })
         #expect(c.sessionToken == "tok-hmac")
     }
+
+    // MARK: - Retry: wrong PIN with attempts left keeps the challenge alive
+
+    @Test func pinRejected_withAttemptsLeft_allowsRetry() {
+        let c = makeCoordinator()
+        let proof = makeServerProof()
+
+        _ = c.handle(payload: .pinChallenge(nonce: Self.nonce, macID: Self.macID), peerName: "Mac")
+        _ = c.submitPIN("0000")
+        let rejectedEffects = c.handle(payload: .pinRejected(attemptsRemaining: 2), peerName: "Mac")
+        #expect(rejectedEffects.contains { if case .notifyPinRejected(2) = $0 { return true }; return false })
+        if case .challenged = c.phase { } else { Issue.record("rejection should return to challenged, got \(c.phase.name)") }
+
+        // Retry must produce a real send, not a protocol violation.
+        let retryEffects = c.submitPIN("9999")
+        guard case .sendPinSubmit(let pin, _, _, _) = retryEffects.first else {
+            Issue.record("retry did not produce sendPinSubmit"); return
+        }
+        #expect(pin == "9999")
+
+        // And the retried handshake completes (Mac kept the same nonce pending).
+        _ = c.handle(payload: .macInfo(MacInfoPayload(wifiMACAddress: nil, macID: Self.macID)), peerName: "Mac")
+        _ = c.handle(payload: .pinAccepted(deviceSecret: Self.secret), peerName: "Mac")
+        _ = c.handle(payload: .paired(sessionToken: "tok-retry", serverProof: proof), peerName: "Mac")
+        #expect(c.sessionToken == "tok-retry")
+    }
+
+    // MARK: - Retry: rejection with no attempts left resets to idle
+
+    @Test func pinRejected_noAttemptsLeft_resetsToIdle() {
+        let c = makeCoordinator()
+        _ = c.handle(payload: .pinChallenge(nonce: Self.nonce, macID: Self.macID), peerName: "Mac")
+        _ = c.submitPIN("0000")
+        _ = c.handle(payload: .pinRejected(attemptsRemaining: 0), peerName: "Mac")
+        if case .idle = c.phase { } else { Issue.record("zero attempts left should reset to idle") }
+    }
+
+    // MARK: - Resync: drifted secret surfaces macID and allows immediate PIN re-pair
+
+    @Test func resync_duringHmacReAuth_surfacesMacIDAndAllowsPin() {
+        let c = makeCoordinator(hasStoredSecret: true)
+        let proof = makeServerProof()
+
+        // Auto-HMAC with a (drifted) stored secret puts us in submitted.
+        _ = c.handle(payload: .pinChallenge(nonce: Self.nonce, macID: Self.macID), peerName: "Mac")
+        let resyncEffects = c.handle(payload: .pinResyncRequired, peerName: "Mac")
+
+        guard case .notifyResyncRequired(let macID) = resyncEffects.first else {
+            Issue.record("no notifyResyncRequired effect"); return
+        }
+        #expect(macID == Self.macID)
+        if case .challenged = c.phase { } else { Issue.record("resync should return to challenged, got \(c.phase.name)") }
+
+        // The user can now pair with the on-screen PIN in the same session.
+        let submitEffects = c.submitPIN("4242")
+        guard case .sendPinSubmit = submitEffects.first else {
+            Issue.record("PIN after resync did not produce sendPinSubmit"); return
+        }
+        _ = c.handle(payload: .macInfo(MacInfoPayload(wifiMACAddress: nil, macID: Self.macID)), peerName: "Mac")
+        _ = c.handle(payload: .pinAccepted(deviceSecret: Self.secret), peerName: "Mac")
+        _ = c.handle(payload: .paired(sessionToken: "tok-resync", serverProof: proof), peerName: "Mac")
+        #expect(c.sessionToken == "tok-resync")
+    }
+
+    // MARK: - Resync: unsolicited (idle) carries no macID and stays idle
+
+    @Test func resync_fromIdle_nilMacID_staysIdle() {
+        let c = makeCoordinator()
+        let effects = c.handle(payload: .pinResyncRequired, peerName: "Mac")
+        guard case .notifyResyncRequired(let macID) = effects.first else {
+            Issue.record("no notifyResyncRequired effect"); return
+        }
+        #expect(macID == nil)
+        if case .idle = c.phase { } else { Issue.record("unsolicited resync should stay idle") }
+    }
 }
